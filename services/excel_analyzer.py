@@ -10,7 +10,7 @@ class ExcelAnalyzer:
     Se encarga de cargar y analizar archivos Excel.
     """
 
-    SUPPORTED_EXTENSIONS = {".xlsx", ".xls"}
+    SUPPORTED_EXTENSIONS = {".xlsx", ".xls", ".xlsm"}
 
     # Formatos de fecha compatibles con datos industriales
     DATE_FORMATS = [

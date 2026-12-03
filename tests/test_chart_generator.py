@@ -82,6 +82,35 @@ def test_generate_bar_chart():
     assert figure is not None
 
 
+def test_generate_bar_numeric_vertical():
+    """
+    Barras VERTICALES para columna numérica (decisión 2026-11-08): las
+    filas van en el eje X (rotuladas "Fila", numeración 1-based) y el
+    valor de la columna en el eje Y — la misma convención que la gráfica
+    de línea. NO restaurar las barras horizontales de fábrica (fila en
+    Y, valor en X).
+    """
+
+    generator = ChartGenerator()
+
+    dataframe = create_test_dataframe()
+
+    figure = generator.generate(
+        dataframe,
+        "Salario",
+        "bar"
+    )
+
+    assert figure is not None
+    # El eje X debe decir "Fila", no "index"
+    assert figure.layout.xaxis.title.text == "Fila"
+    # Numeración 1-based: la primera fila de datos es Fila 1
+    first_row = figure.data[0].x[0]
+    assert first_row == 1
+    # El VALOR de la columna vive en el eje Y (vertical)
+    assert figure.data[0].y[0] == 12000
+
+
 def test_generate_pie_chart():
 
     generator = ChartGenerator()

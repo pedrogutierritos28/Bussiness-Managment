@@ -8,10 +8,15 @@ paquete) para que el registro ocurra.
 """
 
 from callbacks import (  # noqa: F401
+    admin,
     auth,
+    boveda,
     chart,
     chart_controls,
-    exports,
+    navigation,
     notifications,
+    rango,
+    report,
+    shared,
     upload,
 )

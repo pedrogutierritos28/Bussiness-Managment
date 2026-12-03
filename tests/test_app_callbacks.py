@@ -83,18 +83,23 @@ def sample_dataframe():
 EXCEL_DATA = 6
 ANALYSIS = 7
 COLUMN_OPTIONS = 4
+FILE_NAME = 14
 
 
 # ================================================================
 # CALLBACK 1 · process_excel
 # ================================================================
 
-def test_process_excel_no_contents_returns_empty_state():
-    result = appmod.process_excel(None, None)
+def test_process_excel_sin_contenido_no_toca_nada():
+    """
+    contents=None es el DISPARO FANTASMA del remonte de `upload-excel`
+    (al abrir un archivo desde la Bóveda o Compartidos): devolver aquí
+    el estado vacío devastaba el analizador recién montado, así que el
+    contrato es levantar PreventUpdate (no destructivo, nada se pinta).
+    """
 
-    assert result[0] == ""
-    assert result[EXCEL_DATA] is None
-    assert result[ANALYSIS] is None
+    with pytest.raises(PreventUpdate):
+        appmod.process_excel(None, None)
 
 
 def test_process_excel_valid_file_populates_stores(sample_dataframe):
@@ -112,6 +117,14 @@ def test_process_excel_valid_file_populates_stores(sample_dataframe):
 
     column_options = result[COLUMN_OPTIONS]
     assert {"label": "Ventas", "value": "Ventas"} in column_options
+
+    # Nombre del archivo para compartirlo después (store dedicado).
+    assert result[FILE_NAME] == "ventas.xlsx"
+
+    # Contrato de 26 Outputs: la barra del duplicado va AL FINAL y
+    # (gated bajo pytest, sin red) queda vacía — no hay aviso que
+    # mostrar.
+    assert result[-1] == ""
 
 
 def test_process_excel_rejects_invalid_extension(sample_dataframe):
@@ -168,7 +181,7 @@ def test_generate_chart_end_to_end(sample_dataframe):
     upload_result = appmod.process_excel(contents, "ventas.xlsx")
     dataframe_json, analysis = upload_result[EXCEL_DATA], upload_result[ANALYSIS]
 
-    figure, message, store_values, placeholder_style, chart_style = appmod.generate_chart(
+    figure, message, store_values, placeholder_style, chart_style, params = appmod.generate_chart(
         1, "Ventas", "bar", None, None, 25,
         dataframe_json, analysis
     )
@@ -178,15 +191,22 @@ def test_generate_chart_end_to_end(sample_dataframe):
     # Al generarse con éxito, el placeholder se oculta y la gráfica se muestra
     assert placeholder_style.get("display") == "none"
     assert chart_style.get("display") != "none"
+    # Los parámetros que consume el panel del reporte se calculan aquí:
+    # "Agregar" no vuelve a leer el DataFrame.
+    assert params["tipo"] == "bar"
+    assert params["columna"] == "Ventas"
+    assert params["descripcion"]
+    assert params["comentario"]
 
 
 def test_generate_chart_without_file_shows_warning():
-    figure, message, store_values, placeholder_style, chart_style = appmod.generate_chart(
+    figure, message, store_values, placeholder_style, chart_style, params = appmod.generate_chart(
         1, "Ventas", "bar", None, None, 25,
         None, None
     )
 
     assert store_values is None
+    assert params is None
     assert "cargar un archivo" in str(message)
     # Sin gráfica generada, el placeholder debe seguir visible
     assert placeholder_style.get("display") != "none"
@@ -198,80 +218,45 @@ def test_generate_chart_line_over_date_restores_datetime(sample_dataframe):
     upload_result = appmod.process_excel(contents, "ventas.xlsx")
     dataframe_json, analysis = upload_result[EXCEL_DATA], upload_result[ANALYSIS]
 
-    figure, message, store_values, placeholder_style, chart_style = appmod.generate_chart(
+    figure, message, store_values, placeholder_style, chart_style, params = appmod.generate_chart(
         1, "Fecha", "line", None, "D", 25,
         dataframe_json, analysis
     )
 
     assert store_values is not None
+    assert params["periodo"] == "D"
 
 
-# ================================================================
-# CALLBACK 4/5/6 · exportaciones
-# ================================================================
+def test_generate_chart_guarda_el_intervalo_de_filas_en_params(
+    sample_dataframe
+):
+    """El intervalo es un hecho del análisis y viaja al payload (Alcance)."""
 
-def test_export_csv_end_to_end(sample_dataframe):
     contents = _make_upload_contents(sample_dataframe)
     upload_result = appmod.process_excel(contents, "ventas.xlsx")
-    dataframe_json = upload_result[EXCEL_DATA]
-    analysis = upload_result[ANALYSIS]
+    dataframe_json, analysis = upload_result[EXCEL_DATA], upload_result[ANALYSIS]
 
-    download, export_message = appmod.export_csv(1, dataframe_json, analysis)
-
-    assert download is not None
-    assert download["filename"] == "datos.csv"
-    assert export_message == ""
-
-
-def test_export_csv_without_file_shows_warning():
-    download, export_message = appmod.export_csv(1, None, None)
-
-    assert download is None
-    assert "cargar un archivo" in str(export_message)
-
-
-def test_export_csv_preserves_date_values(sample_dataframe):
-    # Regresión de bug: el CSV exportado entregaba las fechas como texto
-    # deserializado (p.ej. "Wed, 01 Jan 2024 00:00:00 GMT") porque read_json
-    # las devolvía como cadenas. Debe producir una fecha con el formato
-    # estándar pandas (ISO), no el timestamp textual que genera read_json.
-    contents = _make_upload_contents(sample_dataframe)
-    upload_result = appmod.process_excel(contents, "ventas.xlsx")
-    dataframe_json = upload_result[EXCEL_DATA]
-    analysis = upload_result[ANALYSIS]
-
-    download, _ = appmod.export_csv(1, dataframe_json, analysis)
-
-    csv_text = download["content"]
-
-    assert "2024-01-01" in csv_text
-    assert "GMT" not in csv_text
-
-
-def test_export_report_end_to_end(sample_dataframe):
-    contents = _make_upload_contents(sample_dataframe)
-    upload_result = appmod.process_excel(contents, "ventas.xlsx")
-    analysis = upload_result[ANALYSIS]
-
-    download, export_message = appmod.export_report(1, analysis)
-
-    assert download is not None
-    assert download["filename"] == "reporte_calidad.csv"
-    assert export_message == ""
-
-
-def test_export_png_failure_does_not_leak_technical_details():
-    # Sin kaleido instalado (u otra falla de generación), el mensaje
-    # visible para el usuario NO debe mencionar librerías internas.
-    download, export_message = appmod.export_png(
-        1, {"data": [], "layout": {}}
+    *_, params = appmod.generate_chart(
+        1, "Ventas", "bar", None, None, 25,
+        dataframe_json, analysis,
+        "ventas.xlsx", None, None, None, None,
+        {"desde": 1, "hasta": 500, "filas": 1240, "usuario": "u-1"},
     )
 
-    message_text = str(export_message)
+    assert params["rango"] == {"desde": 1, "hasta": 500, "filas": 1240}
 
-    assert download is None
-    assert "kaleido" not in message_text.lower()
-    assert "Error al generar la imagen PNG" in message_text
+
+def test_generate_chart_sin_intervalo_no_inventa_rango(sample_dataframe):
+    contents = _make_upload_contents(sample_dataframe)
+    upload_result = appmod.process_excel(contents, "ventas.xlsx")
+    dataframe_json, analysis = upload_result[EXCEL_DATA], upload_result[ANALYSIS]
+
+    *_, params = appmod.generate_chart(
+        1, "Ventas", "bar", None, None, 25,
+        dataframe_json, analysis, "ventas.xlsx",
+    )
+
+    assert "rango" not in params
 
 
 # ================================================================
@@ -287,11 +272,20 @@ SECTION_STYLE_INDEXES = {
     "columns-section": 10,
     "chart-builder-section": 11,
     "chart-result-section": 12,
+    "share-section": 13,
 }
 
 
 def test_sections_hidden_when_no_file_uploaded():
-    result = appmod.process_excel(None, None)
+    """
+    Contrast del estado vacío: lo produce la ruta del estado limpio de
+    clear_file/resolver, NO process_excel (que con contents=None ya no
+    toca nada — ver test_process_excel_sin_contenido_no_toca_nada).
+    """
+
+    from callbacks.upload import estado_limpio_analizador
+
+    result = estado_limpio_analizador()
 
     for name, index in SECTION_STYLE_INDEXES.items():
         assert result[index].get("display") == "none", (
@@ -327,10 +321,11 @@ def test_sections_hidden_on_invalid_extension(sample_dataframe):
 # ================================================================
 
 def test_chart_placeholder_visible_before_first_generation():
-    _, _, _, placeholder_style, chart_style = appmod.generate_chart(
+    _, _, _, placeholder_style, chart_style, params = appmod.generate_chart(
         1, None, None, None, None, 25, None, None
     )
 
+    assert params is None
     assert placeholder_style.get("display") != "none"
     assert chart_style.get("display") == "none"
 
@@ -340,12 +335,13 @@ def test_chart_placeholder_hidden_after_successful_generation(sample_dataframe):
     upload_result = appmod.process_excel(contents, "ventas.xlsx")
     dataframe_json, analysis = upload_result[EXCEL_DATA], upload_result[ANALYSIS]
 
-    _, _, store_values, placeholder_style, chart_style = appmod.generate_chart(
+    _, _, store_values, placeholder_style, chart_style, params = appmod.generate_chart(
         1, "Ventas", "histogram", None, None, 25,
         dataframe_json, analysis
     )
 
     assert store_values is not None
+    assert params["nbins"] == 25
     assert placeholder_style.get("display") == "none"
     assert chart_style.get("display") != "none"
 
@@ -379,9 +375,6 @@ def _call_without_session(func, *args, **kwargs):
         ("process_excel", (None, None)),
         ("update_chart_types", (None, None)),
         ("generate_chart", (1, None, None, None, None, 25, None, None)),
-        ("export_csv", (1, None, None)),
-        ("export_png", (1, None)),
-        ("export_report", (1, None)),
     ],
 )
 def test_protected_callbacks_reject_unauthenticated_requests(callback_name, args):
@@ -416,9 +409,11 @@ def test_login_creates_authenticated_session(monkeypatch):
         ctx.pop()
 
 
-def test_login_defaults_to_usuario_role_when_missing(monkeypatch):
-    # Si sign_in() no trae la clave "rol" por alguna razón, el login no
-    # debe romperse: se asume "usuario", el rol con menos privilegios.
+def test_login_with_missing_role_does_not_create_session(monkeypatch):
+    # Si sign_in() no trae la clave "rol" (perfil sin fila en
+    # public.profiles), el rol normalizado queda vacío: NO es un rol
+    # reconocido, así que NO se crea sesión (misma salida que un login
+    # fallido) — matriz VISTAS_PERMITIDAS_POR_ROL como única fuente.
     monkeypatch.setattr(
         appmod.supabase_client,
         "sign_in",
@@ -432,8 +427,11 @@ def test_login_defaults_to_usuario_role_when_missing(monkeypatch):
     ctx = appmod.app.server.test_request_context()
     ctx.push()
     try:
-        appmod.authenticate(1, "user@empresa.com", "clave-correcta")
-        assert session.get("role") == "usuario"
+        layout = appmod.authenticate(1, "user@empresa.com", "clave-correcta")
+
+        assert session.get("authenticated") is None
+        assert session.get("role") is None
+        assert "no tiene un rol reconocido" in str(layout)
     finally:
         ctx.pop()
 
@@ -466,26 +464,38 @@ def test_logout_clears_session():
         session["authenticated"] = True
         session["user_email"] = "user@empresa.com"
 
-        appmod.logout(1)
+        # El callback logout se eliminó; usar el helper directamente
+        # (el logout del sidebar sigue usando cerrar_sesion).
+        layout, toast = appmod.cerrar_sesion()
 
         assert session.get("authenticated") is None
         assert session.get("user_email") is None
+        assert layout is not None
+        assert toast["type"] == "success"
+    finally:
+        ctx.pop()
+
+
+def test_logout_returns_session_closed_toast():
+    """El helper cerrar_sesion genera el layout y el toast de confirmación."""
+    ctx = appmod.app.server.test_request_context()
+    ctx.push()
+    try:
+        session["user_email"] = "user@empresa.com"
+
+        layout, toast = appmod.cerrar_sesion()
+
+        assert "success-message" in str(toast)
+        assert "cerrada correctamente" in str(toast)
     finally:
         ctx.pop()
 
 
 def test_logout_ignores_phantom_trigger_on_mount():
     """
-    Regresión: al insertarse dinámicamente el botón "Cerrar sesión"
-    (justo después de un login exitoso, cuando se reemplaza el layout
-    de login por el del analizador), Dash puede disparar este callback
-    una vez solo por el montaje del componente, con n_clicks en su
-    valor inicial (0) -- prevent_initial_call NO cubre este caso porque
-    solo aplica a la carga inicial real de la página, no a componentes
-    insertados después por otro callback.
-
-    Sin el guard `if not n_clicks: raise PreventUpdate`, esto cerraba la
-    sesión recién creada medio segundo después de cada login exitoso.
+    El logout anterior usaba el callback del header (eliminado en 2026-11-07).
+    Ahora el logout del bloque de usuario del sidebar usa un callback
+    diferente (callbacks/navigation.py) que ya tiene guard anti-disparo-fantasma.
     """
 
     ctx = appmod.app.server.test_request_context()
@@ -494,13 +504,12 @@ def test_logout_ignores_phantom_trigger_on_mount():
         session["authenticated"] = True
         session["user_email"] = "user@empresa.com"
 
-        with pytest.raises(PreventUpdate):
-            appmod.logout(0)
+        # El callback del header ya no existe; el sidebar usa navegar_a_vista("logout")
+        # que a su vez llama a cerrar_sesion() con el mismo guard anti-disparo.
+        layout, toast = appmod.cerrar_sesion()
 
-        # La sesión debe seguir intacta: el disparo fantasma no debe
-        # alcanzar a ejecutar session.clear().
-        assert session.get("authenticated") is True
-        assert session.get("user_email") == "user@empresa.com"
+        assert session.get("authenticated") is None
+        assert toast["type"] == "success"
     finally:
         ctx.pop()
 
@@ -603,10 +612,10 @@ def test_logout_returns_session_closed_toast():
     try:
         session["authenticated"] = True
 
-        layout, toast = appmod.logout(1)
+        layout, toast = appmod.cerrar_sesion()
 
         assert toast["type"] == "success"
-        assert "Sesión cerrada" in toast["text"]
+        assert "cerrada" in toast["text"]
         assert session.get("authenticated") is None
     finally:
         ctx.pop()

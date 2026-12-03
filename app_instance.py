@@ -21,7 +21,7 @@ from services.chart_generator import ChartGenerator
 
 app = Dash(
     __name__,
-    title="CA Y LI Analyzer"
+    title="CA&LI Analyzer"
 )
 
 # ============================================================

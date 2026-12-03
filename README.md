@@ -1,4 +1,4 @@
-# CA Y LI Analyzer
+# CA&LI Analyzer
 
 Aplicación web para **analizar archivos Excel** de forma inteligente: con
 inicio de sesión, detección automática de tipos de datos, métricas de
@@ -15,6 +15,11 @@ calidad, generación de gráficas interactivas y exportación de resultados.
   detección de identificadores/folios (numéricos y alfanuméricos).
 - 📈 **Gráficas interactivas** (Plotly): barras, líneas temporales con
   periodo configurable, dispersión, histogramas, pie y boxplot.
+- 📄 **Reporte PDF**: el usuario agrega hasta 8 gráficas (con su
+  comentario ya calculado) y el sistema genera un PDF con portada,
+  resumen en texto y las imágenes en orden. El resumen se arma por
+  reglas sobre los datos (sin IA ni servicios externos) y se puede
+  editar a mano.
 - ⬇️ **Exportaciones**: CSV de datos, PNG de la gráfica y reporte de
   calidad de datos.
 - 🔔 **Notificaciones toast**: avisos emergentes de éxito, advertencia y
@@ -26,9 +31,11 @@ calidad, generación de gráficas interactivas y exportación de resultados.
 
 - **Backend/UI**: Python + [Dash](https://dash.plotly.com/) (sobre Flask) + Plotly
 - **Datos**: pandas, openpyxl
+- **Reporte PDF**: [ReportLab](https://www.reportlab.com/) (Platypus) con
+  imágenes capturadas por kaleido
 - **Autenticación y persistencia**: [Supabase](https://supabase.com/)
 - **Pruebas**: pytest (suite que invoca los callbacks directamente, sin
-  navegador)
+  navegador ni red)
 
 ## Estructura del proyecto
 
@@ -39,9 +46,10 @@ app_instance.py         Instancia Dash + SECRET_KEY + singletons
 core/
   security.py           Autenticación y autorización (require_session, require_role)
   helpers.py            Errores amigables y utilidades de DataFrame
-components/             Layouts y notificaciones (login, analyzer, toasts)
-callbacks/              Callbacks de Dash (auth, upload, chart, exports, notifications)
-services/               Lógica de negocio (análisis, gráficas, Supabase, compartidos)
+components/             Layouts (login, home, shell, analizador, panel del reporte)
+callbacks/              Callbacks de Dash (auth, upload, chart, report, exports, notifications)
+services/               Lógica de negocio (análisis, gráficas, PDF, resumen, Supabase)
+scripts/                Spikes de verificación (PDF + kaleido, congelado con PyInstaller)
 tests/                  Suite pytest
 assets/style.css        Estilos
 ```
@@ -93,6 +101,11 @@ Copy-Item .env.example .env
 Abre http://127.0.0.1:8050 en tu navegador, inicia sesión y sube un archivo
 Excel para empezar a analizarlo.
 
+Para armar un reporte: genera una gráfica, pulsa **Agregar al reporte** y
+repite con las demás (máximo 8, todas del mismo archivo). El panel
+**Reporte PDF** permite reordenarlas, quitar alguna, ajustar el título y
+el resumen (automático por defecto, editable) y descargar el PDF.
+
 ## Pruebas
 
 ```powershell
@@ -100,8 +113,14 @@ Excel para empezar a analizarlo.
 ```
 
 La suite cubre el análisis de Excel, la generación de gráficas, los
-callbacks de la app (carga, exportaciones, autenticación, toasts) y el
-cliente de Supabase — todo con mocks, sin llamadas de red reales.
+callbacks de la app (carga, exportaciones, autenticación, toasts), el
+reporte PDF (texto por reglas, generación del PDF y panel de la UI) y el
+cliente de Supabase — todo con mocks, sin llamadas de red y sin abrir
+navegadores headless.
+
+Nota: `test_export_png_failure_does_not_leak_technical_details` falla si
+kaleido está instalado en el entorno (el test asume que la exportación
+PNG falla). Es un fallo conocido y ajeno al resto de la suite.
 
 ## Seguridad
 

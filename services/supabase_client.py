@@ -114,26 +114,44 @@ def sign_in(email: str, password: str) -> dict:
             "error": "Supabase no devolvió un usuario válido",
         }
 
-    # El rol se lee de la tabla profiles (columna rol) usando el cliente
-    # con la service_role key -- NO el cliente recién autenticado -- para
-    # no depender de políticas RLS todavía inexistentes y para no
-    # compartir estado de sesión entre logins concurrentes de distintos
-    # usuarios (ver docstring de get_admin_client). Si la consulta falla
-    # (tabla ausente, fila inexistente, llave faltante), se usa 'usuario'
-    # por defecto para no bloquear el acceso; el detalle queda en el log.
+    # El rol y el estado se leen de la tabla profiles (columnas rol /
+    # estado) usando el cliente con la service_role key -- NO el
+    # cliente recién autenticado -- para no depender de políticas RLS
+    # todavía inexistentes y para no compartir estado de sesión entre
+    # logins concurrentes de distintos usuarios (ver docstring de
+    # get_admin_client). Si la consulta falla (tabla ausente, fila
+    # inexistente, llave faltante), se usa 'usuario' por defecto para
+    # no bloquear el acceso; el detalle queda en el log.
     rol = "usuario"
 
     try:
         perfil = (
             get_admin_client()
             .table("profiles")
-            .select("rol")
+            .select("rol, estado")
             .eq("id", result.user.id)
             .limit(1)
             .execute()
         )
 
         rows = getattr(perfil, "data", None) or []
+
+        # Cuenta desactivada: credenciales VÁLIDAS pero el estado la
+        # bloquea (se cambia desde la vista de Administración). Se
+        # devuelve un marcador para que el callback muestre un mensaje
+        # distinto al de "credenciales incorrectas" (la exclusión por
+        # estado no es un secreto: el admin la conoce de todos modos).
+        if rows and (rows[0].get("estado") or "activo") == "inactivo":
+            logger.info(
+                "Login rechazado: %s está desactivado.",
+                result.user.email,
+            )
+            return {
+                "success": False,
+                "user": None,
+                "error": "La cuenta está desactivada.",
+                "cuenta_desactivada": True,
+            }
 
         if rows and rows[0].get("rol"):
             rol = rows[0]["rol"]

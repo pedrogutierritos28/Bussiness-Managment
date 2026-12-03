@@ -1,12 +1,103 @@
+/* ============================================================
+   TOKENS DE DISEÑO (decisión 2026-11-05): paleta del logo CA&LI
+   (rojo vivo #FF0F0F, gris #525252) + selectores neutros. ÚNICA
+   fuente de la identidad visual: cambiar aquí re-accesiona toda la
+   app (bg de botones, bordes, texto, sombras).
+   ============================================================ */
+
+:root {
+    /* Marca */
+    --marca: #FF0F0F;
+    --marca-hover: #d90d0d;
+    --marca-active: #c10909;
+    --marca-eco: rgba(255, 15, 15, 0.15);
+
+    /* Grises de marca/interfaz */
+    --gris-medio: #525252;     /* gris del logo: acentos neutros */
+    --texto-1: #1f2937;        /* texto principal */
+    --texto-2: #374151;        /* texto secundario */
+    --texto-3: #6b7280;        /* texto terciario */
+    --texto-4: #9ca3af;        /* texto deshabilitado / placeholder */
+
+    /* Neutros de fondo y borde */
+    --fondo: #f5f7fa;          /* fondo general (body) */
+    --fondo-2: #f9fafb;        /* hover suave */
+    --fondo-3: #fafafa;        /* superficies interiores */
+    --fondo-hover: #f3f4f6;    /* hover de botones secundarios */
+    --borde: #d1d5db;          /* bordes de inputs/botones */
+    --borde-suave: #e5e7eb;    /* bordes de tarjetas/secciones */
+
+    /* Acción principal del sistema: el rojo vivo de la marca
+       (botones primarios, píldora activa del menú, avatares). */
+    --primario: #FF0F0F;
+    --primario-hover: #d90d0d;
+    --primario-active: #c10909;
+
+    /* Radios */
+    --radio-ch: 8px;           /* botones compactos/inputs pequeños */
+    --radio: 10px;             /* inputs y botones grandes */
+    --radio-md: 12px;          /* tarjetas interiores */
+    --radio-gr: 16px;          /* tarjetas/secciones exteriores */
+
+    /* Profundidad (decisión 3): dos único niveles de sombra. */
+    --sombra-1: 0 1px 3px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+    --sombra-2: 0 2px 6px rgba(0, 0, 0, 0.06), 0 12px 32px rgba(0, 0, 0, 0.10);
+}
+
 * {
     box-sizing: border-box;
 }
 
 body {
     margin: 0;
-    font-family: Arial, sans-serif;
-    background: #f5f7fa;
-    color: #1f2937;
+    /* Tipografía (decisión 8): pila nativa del SO (Segoe UI en
+       Windows) en lugar de Arial - la ui del sistema se ve más
+       nítida y moderna sin cargar una webfont (la app también corre
+       en el exe, sin red garantizada). */
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    background: var(--fondo);
+    color: var(--texto-1);
+}
+
+/* Escala tipográfica: títulos y descripciones con jerarquía fija
+   (equivalente modular 24/20/15 px) y aire entre líneas uniforme. */
+h1 {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+}
+
+h2, h3 {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+}
+
+p {
+    line-height: 1.55;
+}
+
+/* ============================================================
+   BOTONES: semántica compartida (decisión 2). La transición de
+   estado y la respuesta táctil (:active) son IDÉNTICAS en toda la
+   app; cada clase solo define su aspecto. `button` cubre también
+   dcc.Clipboard (renderiza un button real).
+   ============================================================ */
+button {
+    font: inherit;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease,
+        border-color 0.15s ease, box-shadow 0.15s ease,
+        transform 0.05s ease;
+}
+
+button:active {
+    transform: translateY(1px);
 }
 
 .app-container {
@@ -23,46 +114,42 @@ body {
     align-items: center;
     justify-content: center;
     padding: 24px;
-    background: linear-gradient(160deg, #f5f7fa 0%, #eef1f5 100%);
+    background: linear-gradient(160deg, var(--fondo) 0%, #eef1f5 100%);
 }
 
 .login-card {
     width: 100%;
     max-width: 400px;
     background: white;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--borde-suave);
     border-radius: 16px;
     padding: 40px 36px;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+    box-shadow: var(--sombra-1);
 }
 
-.login-brand-icon {
-    font-size: 36px;
-    line-height: 1;
+/* Logo de la empresa (assets/logo.png; el original vive en la raíz
+   del repo y Dash solo sirve lo que está en assets/). */
+.login-brand-logo {
+    height: auto;
+    width: auto;
+    display: block;
     margin-bottom: 4px;
-}
-
-.login-brand {
-    margin: 0;
-    font-size: 22px;
-    font-weight: 700;
-    color: #1f2937;
 }
 
 .login-title {
     margin: 6px 0 0;
     font-size: 20px;
     font-weight: 600;
-    color: #1f2937;
+    color: var(--texto-1);
 }
 
 .login-subtitle {
     margin: 0 0 12px;
     font-size: 14px;
-    color: #6b7280;
+    color: var(--texto-3);
 }
 
 .login-field {
@@ -74,29 +161,29 @@ body {
 .login-label {
     font-size: 13px;
     font-weight: 600;
-    color: #374151;
+    color: var(--texto-2);
 }
 
 .login-input {
     width: 100%;
     height: 44px;
     padding: 0 14px;
-    border: 1px solid #d1d5db;
+    border: 1px solid var(--borde);
     border-radius: 10px;
     font-size: 14px;
-    color: #1f2937;
+    color: var(--texto-1);
     background: #fff;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .login-input:focus {
     outline: none;
-    border-color: #111827;
+    border-color: var(--primario);
     box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.1);
 }
 
 .login-input::placeholder {
-    color: #9ca3af;
+    color: var(--texto-4);
 }
 
 .login-button {
@@ -104,7 +191,7 @@ body {
     margin-top: 10px;
     border: none;
     border-radius: 10px;
-    background: #111827;
+    background: var(--primario);
     color: white;
     font-size: 15px;
     font-weight: 600;
@@ -113,7 +200,7 @@ body {
 }
 
 .login-button:hover {
-    background: #374151;
+    background: var(--primario-hover);
 }
 
 .login-message {
@@ -124,43 +211,23 @@ body {
 }
 
 .header {
-    background: white;
-    border-bottom: 1px solid #e5e7eb;
-    padding: 24px 40px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
+    /* DEPRECATED 2026-11-07: el header del analizador se eliminó; el título
+       viene del shell (.view-header) y el "Cerrar sesión" está en el sidebar.
+       Mantengo la regla por si alguna vista futura la reutiliza. */
+    display: none;
 }
 
 .logout-button {
-    height: 40px;
-    padding: 0 18px;
-    border: 1px solid #d1d5db;
-    border-radius: 10px;
-    background: white;
-    color: #374151;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background 0.15s ease, border-color 0.15s ease;
+    display: none;
 }
 
 .logout-button:hover {
-    background: #f9fafb;
-    border-color: #9ca3af;
+    display: none;
 }
 
-.title {
-    margin: 0;
-    font-size: 28px;
-}
-
-.subtitle {
-    margin: 6px 0 0;
-    color: #6b7280;
-}
+/* (Las clases .title/.subtitle del antiguo encabezado del analizador
+   se retiraron: el título de la vista lo define INFO_VISTAS y lo
+   renderiza el shell con .view-header.) */
 
 .main-content {
     max-width: 1400px;
@@ -172,7 +239,7 @@ body {
     background: white;
     border-radius: 16px;
     padding: 32px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--borde-suave);
 }
 
 .section-title {
@@ -181,7 +248,7 @@ body {
 }
 
 .section-description {
-    color: #6b7280;
+    color: var(--texto-3);
 }
 
 .upload-box {
@@ -191,11 +258,17 @@ body {
     padding: 50px;
     text-align: center;
     cursor: pointer;
-    background: #fafafa;
+    background: var(--fondo-3);
 }
 
 .upload-box:hover {
-    border-color: #64748b;
+    /* Aliento de marca: el contorno se enciende al pasar el cursor. */
+    border-color: var(--marca-hover);
+}
+
+.upload-box:active {
+    border-color: var(--marca-active);
+    background: var(--marca-eco);
 }
 
 .upload-icon {
@@ -205,13 +278,13 @@ body {
 
 .upload-secondary {
     margin-top: 6px;
-    color: #6b7280;
+    color: var(--texto-3);
 }
 
 .upload-format {
     margin-top: 14px;
     font-size: 13px;
-    color: #9ca3af;
+    color: var(--texto-4);
 }
 
 .file-status {
@@ -248,7 +321,7 @@ body {
 
 .info-card {
     background: white;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--borde-suave);
     border-radius: 14px;
     padding: 20px;
     display: flex;
@@ -257,7 +330,7 @@ body {
 }
 
 .info-card span {
-    color: #6b7280;
+    color: var(--texto-3);
     font-size: 14px;
 }
 
@@ -271,7 +344,7 @@ body {
     background: white;
     border-radius: 16px;
     padding: 32px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--borde-suave);
 }
 
 .columns-grid {
@@ -291,10 +364,10 @@ body {
 
     padding: 18px;
 
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--borde-suave);
     border-radius: 12px;
 
-    background: #fafafa;
+    background: var(--fondo-3);
 }
 
 .column-icon {
@@ -313,7 +386,7 @@ body {
 }
 
 .column-details small {
-    color: #9ca3af;
+    color: var(--texto-4);
 }
 
 .column-details .column-stats {
@@ -324,8 +397,15 @@ body {
     font-weight: 600;
 }
 
+/* Badge "plantilla sin capturas" (columnas puro-cero de la
+   Herramienta): aviso discreto, no un error. */
+.column-details .column-plantilla {
+    color: #b45309;
+    font-weight: 600;
+}
+
 .info-card small {
-    color: #9ca3af;
+    color: var(--texto-4);
     font-size: 13px;
 }
 
@@ -338,7 +418,7 @@ body {
     background: white;
     border-radius: 16px;
     padding: 32px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--borde-suave);
 }
 
 .chart-controls {
@@ -353,7 +433,7 @@ body {
     grid-template-columns: 1fr 1fr 1fr;
     padding-top: 18px;
     margin-top: 20px;
-    border-top: 1px dashed #e5e7eb;
+    border-top: 1px dashed var(--borde-suave);
 }
 
 .export-bar {
@@ -368,11 +448,11 @@ body {
     height: 38px;
     padding: 0 18px;
 
-    border: 1px solid #d1d5db;
+    border: 1px solid var(--borde);
     border-radius: 8px;
 
     background: white;
-    color: #111827;
+    color: var(--primario);
 
     font-weight: 600;
     font-size: 13px;
@@ -383,8 +463,8 @@ body {
 }
 
 .export-button:hover {
-    background: #f3f4f6;
-    border-color: #9ca3af;
+    background: var(--fondo-hover);
+    border-color: var(--texto-4);
 }
 
 .control-group {
@@ -405,7 +485,7 @@ body {
     border: none;
     border-radius: 8px;
 
-    background: #111827;
+    background: var(--primario);
     color: white;
 
     font-weight: 600;
@@ -414,7 +494,7 @@ body {
 }
 
 .generate-button:hover {
-    background: #374151;
+    background: var(--primario-hover);
 }
 
 .chart-message {
@@ -425,10 +505,10 @@ body {
     margin-top: 24px;
     padding: 60px 24px;
     text-align: center;
-    color: #9ca3af;
+    color: var(--texto-4);
     font-size: 15px;
-    background: #fafafa;
-    border: 1px dashed #d1d5db;
+    background: var(--fondo-3);
+    border: 1px dashed var(--borde);
     border-radius: 14px;
 }
 
@@ -437,7 +517,181 @@ body {
     background: white;
     border-radius: 16px;
     padding: 32px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--borde-suave);
+}
+
+
+/* ============================================================
+   REPORTE PDF (panel dentro del analizador)
+   ============================================================ */
+
+.report-section {
+    margin-top: 32px;
+    background: white;
+    border-radius: 16px;
+    padding: 32px;
+    border: 1px solid var(--borde-suave);
+}
+
+.report-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    align-items: start;
+    margin-top: 24px;
+}
+
+.report-input,
+.report-textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--texto-1);
+    background: #fff;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.report-input {
+    height: 42px;
+}
+
+/* Asegurar que los inputs type="number" muestren las flechas +/- */
+.report-input[type="number"] {
+    -moz-appearance: textfield;
+}
+
+.report-input[type="number"]::-webkit-inner-spin-button,
+.report-input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: auto;
+    margin: 0;
+}
+
+.report-textarea {
+    resize: vertical;
+    line-height: 1.5;
+}
+
+.report-input:focus,
+.report-textarea:focus {
+    outline: none;
+    border-color: var(--primario);
+    box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.1);
+}
+
+.report-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-top: 20px;
+}
+
+.report-items {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.report-empty {
+    padding: 24px;
+    text-align: center;
+    color: var(--texto-4);
+    font-size: 14px;
+    background: var(--fondo-3);
+    border: 1px dashed var(--borde);
+    border-radius: 12px;
+}
+
+.report-counter {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--texto-3);
+}
+
+.report-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 16px;
+    border: 1px solid var(--borde-suave);
+    border-radius: 12px;
+    background: var(--fondo-3);
+}
+
+.report-item-index {
+    flex: 0 0 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--primario);
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.report-item-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.report-item-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--texto-1);
+    overflow-wrap: anywhere;
+}
+
+.report-item-comment {
+    font-size: 13px;
+    color: var(--texto-3);
+    line-height: 1.4;
+}
+
+.report-item-actions {
+    display: flex;
+    gap: 6px;
+    flex: 0 0 auto;
+}
+
+.report-item-button {
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    background: white;
+    color: var(--primario);
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.report-item-button:hover:not(:disabled) {
+    background: var(--fondo-hover);
+    border-color: var(--texto-4);
+}
+
+.report-item-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.report-item-remove:hover:not(:disabled) {
+    background: #fee2e2;
+    border-color: #ef4444;
+    color: #b91c1c;
 }
 
 
@@ -448,11 +702,13 @@ body {
 @media (max-width: 900px) {
 
     .chart-controls,
-    .advanced-controls {
+    .advanced-controls,
+    .report-controls {
         grid-template-columns: 1fr;
     }
 
-    .export-bar {
+    .export-bar,
+    .report-actions {
         flex-direction: column;
         align-items: stretch;
     }
@@ -484,7 +740,7 @@ body {
     display: flex;
     align-items: flex-start;
     gap: 10px;
-    padding: 12px 14px;
+    padding: 12px 14px 12px 12px;
     border-radius: 10px;
     font-size: 14px;
     line-height: 1.4;
@@ -494,10 +750,13 @@ body {
 
 /* Auto-cierre puramente visual: cada tipo se desvanece tras unos
    segundos (success 5s, warning 7s, error 8s). `visibility: hidden` en
-   el keyframe final hace que el toast invisible ya no intercepte clics. */
+   el keyframe final hace que el toast invisible ya no intercepte clics.
+   Barra de acento a la IZQUIERDA con el color del tipo (el shorthand
+   `border` va primero; border-left lo pisa). */
 .toast-success {
     background: #ecfdf5;
     border: 1px solid #a7f3d0;
+    border-left: 4px solid #16a34a;
     color: #065f46;
     animation: toast-in 0.25s ease-out, toast-out 0.4s ease 5s forwards;
 }
@@ -505,6 +764,7 @@ body {
 .toast-warning {
     background: #fffbeb;
     border: 1px solid #fde68a;
+    border-left: 4px solid #f59e0b;
     color: #92400e;
     animation: toast-in 0.25s ease-out, toast-out 0.4s ease 7s forwards;
 }
@@ -512,13 +772,40 @@ body {
 .toast-error {
     background: #fef2f2;
     border: 1px solid #fecaca;
+    border-left: 4px solid #ef4444;
     color: #991b1b;
     animation: toast-in 0.25s ease-out, toast-out 0.4s ease 8s forwards;
 }
 
+/* Insignia circulares del ícono, del mismo color que la barra. Los
+   glifos ✓/❌ heredan el blanco; el ⚠️ es emoji y conserva su color
+   propio sobre el círculo ámbar. */
 .toast-icon {
     flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+    border-radius: 50%;
+    font-size: 12px;
     font-weight: 700;
+    color: transparent;
+}
+
+.toast-success .toast-icon {
+    background: #16a34a;
+    color: white;
+}
+
+.toast-warning .toast-icon {
+    background: #f59e0b;
+}
+
+.toast-error .toast-icon {
+    background: #ef4444;
+    color: white;
 }
 
 .toast-text {
@@ -601,7 +888,7 @@ body {
 .home-card {
     width: 100%;
     background: white;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--borde-suave);
     border-radius: 16px;
     padding: 36px 28px;
     display: flex;
@@ -612,7 +899,7 @@ body {
     font: inherit;
     color: inherit;
     cursor: pointer;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+    box-shadow: var(--sombra-1);
     transition: box-shadow 0.15s ease, border-color 0.15s ease,
                 transform 0.15s ease;
 }
@@ -624,7 +911,7 @@ body {
 /* El hover es una regla APARTE que solo cambia lo que varía al pasar
    el mouse; la base ya está en .home-card. */
 .home-card:hover {
-    border-color: #9ca3af;
+    border-color: var(--texto-4);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06), 0 12px 32px rgba(0, 0, 0, 0.1);
     transform: translateY(-2px);
 }
@@ -637,8 +924,8 @@ body {
 
 .home-card:disabled:hover {
     transform: none;
-    border-color: #e5e7eb;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+    border-color: var(--borde-suave);
+    box-shadow: var(--sombra-1);
 }
 
 .proximo {
@@ -654,10 +941,10 @@ body {
 .home-inline-link {
     height: 42px;
     padding: 0 18px;
-    border: 1px solid #d1d5db;
+    border: 1px solid var(--borde);
     border-radius: 10px;
     background: white;
-    color: #374151;
+    color: var(--texto-2);
     font: inherit;
     font-size: 14px;
     font-weight: 600;
@@ -666,6 +953,2005 @@ body {
 }
 
 .home-inline-link:hover {
-    background: #f9fafb;
-    border-color: #9ca3af;
+    background: var(--fondo-2);
+    border-color: var(--texto-4);
+}
+
+
+/* ============================================================
+   SHELL DE NAVEGACIÓN (sidebar + vista activa)
+   ============================================================ */
+
+.app-shell {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    /* ~250px (rango 240-260). Fondo GRIS DE MARCA #525252 (el neutro
+       del logo/estilo de marca), distinto del área de contenido	clara:
+       patrón consultora (sidebar oscuro + contenido blanco). */
+    width: 250px;
+    flex-shrink: 0;
+    background: #525252;
+    border-right: 1px solid #454545;
+    display: flex;
+    flex-direction: column;
+    /* Sidebar FIJO (2026-11-27): antes se estiraba con el contenido y
+       el bloque de usuario/"Cerrar sesión" quedaba al final del scroll.
+       Ahora se queda pegado a la ventana con altura de viewport; el
+       menú scrollea por dentro si no cabe y el bloque de usuario queda
+       siempre visible abajo. NO quitar: es la razón de la altura fija. */
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 24px 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    /* No se encoge: en ventanas bajas el menú es el que scrollea. */
+    flex-shrink: 0;
+}
+
+/* Logo de la empresa (assets/logo.png). */
+.sidebar-brand-logo {
+    height: 30px;
+    width: auto;
+    display: block;
+}
+
+.sidebar-brand {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.sidebar-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px 12px;
+    /* flex: 1 empuja el bloque de usuario al fondo del sidebar. */
+    flex: 1;
+    /* Si la ventana es baja y el menú no cabe, scrollea SOLO el menú:
+       el bloque de usuario (Cerrar sesión) sigue visible abajo. */
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+
+.sidebar-menu::-webkit-scrollbar {
+    width: 8px;
+}
+
+.sidebar-menu::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.25);
+    border-radius: 4px;
+}
+
+/* El item es un html.Div clicable (con tabIndex=0), no un botón: se
+   restauran los estilos que el navegador daría por defecto.
+   Jerarquía: SOLO el item activo destaca (píldora roja de marca +
+   negrita); los inactivos van en peso normal y gris CLARO sobre el
+   fondo de marca (#525252). */
+.sidebar-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #d1d5db;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-menu-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+}
+
+/* Vista activa: píldora con el rojo de marca (igual que los botones
+   primarios: login-button / generate-button) y texto en negrita. */
+.sidebar-menu-item.active {
+    background: var(--primario);
+    color: white;
+    font-weight: 700;
+}
+
+.sidebar-menu-item.active:hover {
+    background: var(--primario-hover);
+}
+
+/* Foco de teclado visible (los items llevan tabIndex=0 en
+   components/sidebar.py; sin él, un html.Div no es focuseable). */
+.sidebar-menu-item:focus-visible,
+.sidebar-logout-item:focus-visible {
+    outline: 2px solid var(--primario);
+    outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------
+   Íconos del sidebar: SVG propios en assets/icons/, pintados con
+   CSS mask + currentColor. Así el color NO vive en el SVG sino en
+   el estado del item: gris inactivo, blanco sobre la píldora
+   activa, oscuro en hover. Decorativos (aria-hidden en el DOM).
+   ------------------------------------------------------------ */
+.sidebar-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    background-color: currentColor;
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    -webkit-mask-size: contain;
+    mask-repeat: no-repeat;
+    mask-position: center;
+    mask-size: contain;
+}
+
+.sidebar-icon-analizador {
+    -webkit-mask-image: url("/assets/icons/analizador.svg");
+    mask-image: url("/assets/icons/analizador.svg");
+}
+
+.sidebar-icon-compartidos {
+    -webkit-mask-image: url("/assets/icons/compartidos.svg");
+    mask-image: url("/assets/icons/compartidos.svg");
+}
+
+.sidebar-icon-reportes {
+    -webkit-mask-image: url("/assets/icons/reportes.svg");
+    mask-image: url("/assets/icons/reportes.svg");
+}
+
+.sidebar-icon-boveda {
+    -webkit-mask-image: url("/assets/icons/boveda.svg");
+    mask-image: url("/assets/icons/boveda.svg");
+}
+
+.sidebar-icon-administracion {
+    -webkit-mask-image: url("/assets/icons/administracion.svg");
+    mask-image: url("/assets/icons/administracion.svg");
+}
+
+.sidebar-icon-logout {
+    -webkit-mask-image: url("/assets/icons/logout.svg");
+    mask-image: url("/assets/icons/logout.svg");
+}
+
+/* Etiqueta "Pronto": vista que aún es un placeholder ("En
+   construcción"). Mismos colores que la etiqueta "Próximamente" del
+   home (.proximo), a propósito. Controlada por VISTAS_PRONTO en
+   components/sidebar.py. */
+.sidebar-item-badge {
+    margin-left: auto;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #78350f;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* ============================================================
+   BLOQUE DE USUARIO (fondo del sidebar)
+   ============================================================ */
+
+.sidebar-user {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    /* El bloque de usuario/"Cerrar sesión" NO se encoge: siempre
+       visible al fondo aunque la ventana sea baja (el menú scrollea). */
+    flex-shrink: 0;
+}
+
+.sidebar-user-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sidebar-user-avatar {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--primario);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.sidebar-user-details {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.sidebar-user-email {
+    font-size: 12px;
+    font-weight: 600;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sidebar-user-role {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+/* Acción "Cerrar sesión" dentro del bloque de usuario. */
+.sidebar-logout-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #d1d5db;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-logout-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+}
+
+/* El ícono del logout es un punto más discreto que el de los items. */
+.sidebar-logout-item .sidebar-icon {
+    width: 18px;
+    height: 18px;
+}
+
+/* Contenido de la vista: flex-1 para llenar el resto de la pantalla,
+   pero con tope de ancho (~1100px) y centrado, para que no se estire
+   en pantallas grandes. min-width: 0 evita el desbordamiento con
+   tablas/gráficas anchas dentro de un flex. */
+.shell-content {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+/* FIX barra de desplazamiento: analyzer_layout() reutiliza la clase
+   .app-container (min-height: 100vh, pensado para cuando el
+   analizador era pantalla completa). Dentro del shell ese min-height
+   empujaba la vista a 100vh MÁS el encabezado de la vista, dejando
+   una barra de desplazamiento permanente aunque el contenido fuera
+   corto. Aquí se anula; el #app-container raíz (app.py) no se ve
+   afectado. NO quitar este override (ver AGENTS.md, "Trampas"). */
+.shell-content .app-container {
+    min-height: 0;
+}
+
+/* Encabezado de la vista activa: título + descripción, definidos en
+   INFO_VISTAS (components/shell.py). Alineado con el padding
+   horizontal de .main-content. */
+.view-header {
+    padding: 32px 40px 0;
+}
+
+.view-title {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--texto-1);
+}
+
+.view-description {
+    margin: 6px 0 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--texto-3);
+}
+
+/* En pantallas angostas el sidebar pasa arriba, en horizontal. */
+@media (max-width: 900px) {
+
+    .app-shell {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid #454545;
+        /* En pantallas angostas el sidebar vuelve a fluir con la página
+           (sticky + 100vh aquí taparía el contenido). */
+        position: static;
+        height: auto;
+        overflow: visible;
+    }
+
+    .sidebar-menu {
+        flex-direction: row;
+        flex-wrap: wrap;
+        min-height: auto;
+        overflow: visible;
+    }
+
+    .sidebar-menu-item {
+        width: auto;
+    }
+}
+
+
+/* ============================================================
+   VISTA DE ADMINISTRACIÓN (components/administrator.py)
+   ============================================================ */
+
+.admin-container {
+    padding: 16px 40px 40px;
+}
+
+.admin-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.create-user-button {
+    height: 40px;
+    padding: 0 18px;
+    border: none;
+    border-radius: 10px;
+    background: var(--primario);
+    color: white;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.create-user-button:hover {
+    background: var(--primario-hover);
+}
+
+/* Mensajes inline de acciones (espejados como toast). */
+.admin-message {
+    min-height: 20px;
+    margin-top: 12px;
+}
+
+.admin-message .error-message,
+.admin-message .warning-message {
+    margin-top: 0;
+}
+
+/* Cuadrícula de tarjetas de usuarios. */
+.user-cards-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+    margin-top: 8px;
+}
+
+.admin-empty {
+    grid-column: 1 / -1;
+    padding: 60px 24px;
+    text-align: center;
+    color: var(--texto-4);
+    font-size: 15px;
+    background: var(--fondo-3);
+    border: 1px dashed var(--borde);
+    border-radius: 14px;
+}
+
+.user-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    background: white;
+    border: 1px solid var(--borde-suave);
+    border-radius: 16px;
+    box-shadow: var(--sombra-1);
+}
+
+.user-card-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.user-card-avatar {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--primario);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.user-card-avatar.inactivo {
+    background: var(--texto-4);
+}
+
+.user-card-identidad {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.user-card-name {
+    margin: 0;
+    font-size: 15px;
+    overflow-wrap: break-word;
+}
+
+.user-card-email {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--texto-3);
+    overflow-wrap: break-word;
+}
+
+.user-card-chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.user-chip {
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.user-chip-rol {
+    background: var(--borde-suave);
+    color: var(--texto-2);
+}
+
+.user-chip-activo {
+    background: #ecfdf5;
+    color: #065f46;
+}
+
+.user-chip-inactivo {
+    background: #fef2f2;
+    color: #991b1b;
+}
+
+.user-card-puesto {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--texto-3);
+}
+
+.user-card-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px dashed #eef1f5;
+}
+
+.user-card-button {
+    flex: 1;
+    height: 34px;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    background: white;
+    color: var(--texto-2);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.user-card-button:hover {
+    background: var(--fondo-hover);
+    border-color: var(--texto-4);
+}
+
+/* Estado peligroso: confirmación de dos pasos y eliminación. */
+.user-card-button.danger {
+    border-color: #fecaca;
+    background: #fef2f2;
+    color: #991b1b;
+}
+
+.user-card-button.danger:hover {
+    background: #fee2e2;
+    border-color: #fca5a5;
+}
+
+/* ------------------------------------------------------------
+   Modales (formulario de usuario y eliminación)
+   ------------------------------------------------------------ */
+
+.admin-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 24, 39, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1100;
+    padding: 24px;
+}
+
+.admin-modal {
+    width: 100%;
+    max-width: 460px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    background: white;
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.25);
+}
+
+.admin-modal h3 {
+    margin: 0;
+}
+
+.admin-modal p {
+    margin: 0;
+    color: var(--texto-3);
+    font-size: 14px;
+}
+
+.admin-modal-warning {
+    color: #991b1b;
+}
+
+.admin-modal-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.admin-modal-field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--texto-2);
+}
+
+.admin-modal-input {
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--texto-1);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-modal-input:focus {
+    outline: none;
+    border-color: var(--marca);
+    box-shadow: 0 0 0 3px var(--marca-eco);
+}
+
+.admin-modal-dropdown {
+    width: 100%;
+}
+
+.admin-modal-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.admin-modal-secondary {
+    height: 40px;
+    padding: 0 18px;
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    background: white;
+    color: var(--texto-2);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.admin-modal-secondary:hover {
+    background: var(--fondo-2);
+    border-color: var(--texto-4);
+}
+
+.admin-modal-primary {
+    height: 40px;
+    padding: 0 18px;
+    border: none;
+    border-radius: 10px;
+    background: var(--primario);
+    color: white;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.admin-modal-primary:hover {
+    background: var(--primario-hover);
+}
+
+.admin-modal-danger {
+    height: 40px;
+    padding: 0 18px;
+    border: none;
+    border-radius: 10px;
+    background: #991b1b;
+    color: white;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.admin-modal-danger:hover {
+    background: #b91c1c;
+}
+
+/* Recuadro de la contraseña generada (crear / regenerar usuario) y
+   su botón Copiar (dcc.Clipboard). El display lo alterna el callback
+   vía estilo inline; aquí solo el aspecto. Paleta de marca: rojo
+   vivo var(--marca) y gris var(--gris-medio) (logo CA&LI). */
+.user-password-box {
+    margin-top: 2px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border: 1px solid var(--gris-medio);
+    border-left: 4px solid var(--marca);
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 4px 18px rgba(82, 82, 82, 0.10);
+}
+
+.user-password-box label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--gris-medio);
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+}
+
+.user-password-box .admin-modal-input {
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #171717;
+    background: var(--fondo-3);
+    border-color: var(--gris-medio);
+    font-family: "Consolas", "SFMono-Regular", "Courier New", monospace;
+}
+
+/* El :focus ya está cubierto por .admin-modal-input:focus (rojo de
+   marca); no se repite aquí. */
+
+.user-password-copy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    align-self: flex-start;
+    height: 38px;
+    padding: 0 18px;
+    border: none;
+    border-radius: 8px;
+    background: var(--marca);
+    box-shadow: 0 2px 10px rgba(255, 15, 15, 0.30);
+    color: white;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.05s ease,
+        box-shadow 0.15s ease;
+}
+
+.user-password-copy:hover {
+    background: var(--marca-hover);
+    box-shadow: 0 3px 14px rgba(255, 15, 15, 0.40);
+}
+
+.user-password-copy:active {
+    background: var(--marca-active);
+    transform: translateY(1px);
+    box-shadow: 0 1px 5px rgba(255, 15, 15, 0.35);
+}
+
+.user-password-copy:focus-visible {
+    outline: 2px solid var(--gris-medio);
+    outline-offset: 2px;
+}
+
+/* Botón "Regenerar contraseña" (modo editar): outline de marca —
+   fondo blanco, acentos en el rojo vivo. Hover se llena de rojo. */
+.admin-modal-regen {
+    align-self: center;
+    height: 38px;
+    padding: 0 18px;
+    border: 1.5px solid var(--marca);
+    border-radius: 8px;
+    background: white;
+    color: var(--marca);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.admin-modal-regen:hover {
+    background: var(--marca);
+    color: white;
+}
+
+.admin-modal-regen:focus-visible {
+    outline: 2px solid var(--marca);
+    outline-offset: 2px;
+}
+
+/* En pantallas angostas las tarjetas y modales aprovechan el ancho. */
+@media (max-width: 900px) {
+
+    .admin-container {
+        padding: 12px 16px 24px;
+    }
+
+    .user-cards-container {
+        grid-template-columns: 1fr;
+    }
+
+    .user-card-actions {
+        flex-wrap: wrap;
+    }
+
+    .user-card-button {
+        flex: 1 1 30%;
+    }
+}
+
+
+/* ============================================================
+   VISTA ARCHIVOS COMPARTIDOS (components/compartidos.py)
+   ============================================================ */
+
+.shared-container {
+    padding: 16px 40px 40px;
+}
+
+/* Mensajes inline de las acciones (espejados como toast). */
+.shared-message {
+    min-height: 20px;
+    margin-bottom: 8px;
+}
+
+.shared-message .error-message,
+.shared-message .warning-message {
+    margin-top: 0;
+}
+
+.shared-files-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+}
+
+.shared-empty {
+    grid-column: 1 / -1;
+    padding: 60px 24px;
+    text-align: center;
+    color: var(--texto-4);
+    font-size: 15px;
+    background: var(--fondo-3);
+    border: 1px dashed var(--borde);
+    border-radius: 14px;
+}
+
+.shared-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    background: white;
+    border: 1px solid var(--borde-suave);
+    border-radius: 16px;
+    box-shadow: var(--sombra-1);
+}
+
+.shared-card-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.shared-card-icon {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    background: var(--fondo-hover);
+    border-radius: 12px;
+}
+
+.shared-card-identidad {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.shared-card-name {
+    margin: 0;
+    font-size: 15px;
+    overflow-wrap: break-word;
+}
+
+.shared-card-author {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--texto-3);
+    overflow-wrap: break-word;
+}
+
+.shared-card-chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.shared-chip {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--fondo-hover);
+    color: var(--texto-2);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.shared-chip-visible {
+    background: #eef2ff;
+    color: #3730a3;
+}
+
+/* Chip de un elemento OCULTO a lectores (solo lo ven usuario+). */
+.shared-chip-oculto {
+    background: #f3f4f6;
+    color: #4b5563;
+}
+
+.shared-chip-lector {
+    background: #fef9c3;
+    color: #854d0e;
+}
+
+.shared-card-actions {
+    display: grid;
+    /* Auto-ajuste: 2 columnas en tarjetas normales y 1 sola cuando la
+       tarjeta es muy angosta, para que "Abrir en analizador" nunca se
+       desborde (el bug de las 4 acciones en fila). */
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px dashed #eef1f5;
+}
+
+/* Con un número IMPAR de acciones la última ocupa el ancho completo:
+   evita el hueco a la derecha (p. ej. PDF: Ver/Descargar/Eliminar). */
+.shared-card-actions > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+}
+
+.shared-card-button {
+    width: 100%;
+    min-width: 0;
+    min-height: 34px;
+    padding: 4px 8px;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    background: white;
+    color: var(--texto-2);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    white-space: normal;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.shared-card-button:hover {
+    background: var(--fondo-hover);
+    border-color: var(--texto-4);
+}
+
+.shared-card-button.danger {
+    border-color: #fecaca;
+    background: #fef2f2;
+    color: #991b1b;
+}
+
+.shared-card-button.danger:hover {
+    background: #fee2e2;
+    border-color: #fca5a5;
+}
+
+/* En pantallas angostas las tarjetas aprovechan el ancho. */
+@media (max-width: 900px) {
+
+    .shared-container {
+        padding: 12px 16px 24px;
+    }
+
+    .shared-files-container {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* ============================================================
+   COMPARTIR ARCHIVO DESDE EL ANALIZADOR
+   (components/analyzer.py -> sección "Compartir archivo")
+   ============================================================ */
+
+.share-section {
+    margin-top: 32px;
+    background: white;
+    border-radius: 16px;
+    padding: 32px;
+    border: 1px solid var(--borde-suave);
+}
+
+.share-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+    margin-top: 18px;
+}
+
+.share-checkbox label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--texto-2);
+    cursor: pointer;
+}
+
+.share-button {
+    height: 38px;
+    padding: 0 24px;
+    border: none;
+    border-radius: 8px;
+    background: var(--primario);
+    color: white;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.share-button:hover {
+    background: var(--primario-hover);
+}
+
+.share-message {
+    min-height: 20px;
+    margin-top: 12px;
+}
+
+.share-message .error-message,
+.share-message .warning-message {
+    margin-top: 0;
+}
+
+/* ------------------------------------------------------------
+   ANALIZADOR · secciones nuevas
+   ------------------------------------------------------------ */
+
+/* Intervalo de filas: misma carta visual que las demás secciones. */
+.interval-section {
+    margin-top: 28px;
+}
+
+.intervalo-controls {
+    margin-top: 6px;
+}
+
+.intervalo-controls .control-group {
+    min-width: 160px;
+}
+
+/* Barra "Guardar gráfica en Bóveda" (dos pasos inline). */
+.boveda-save-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.boveda-save-bar .export-button.success {
+    border-color: #16a34a;
+    color: #15803d;
+    background: #f0fdf4;
+}
+
+.boveda-save-bar .export-button.success:hover {
+    background: #dcfce7;
+    border-color: #15803d;
+}
+
+/* Aviso de duplicado en la Bóveda (analizador): barra con las
+   acciones Sobreescribir / Cancelar que llena process_excel. */
+.duplicado-barra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.duplicado-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* Sección "Agregar gráfica al reporte" (el panel de administración
+   del reporte vive en la vista Reportes; aquí solo entra gráficas). */
+.report-add-section {
+    margin-top: 28px;
+}
+
+.report-add-section .control-group {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+/* Vista "Reportes": la sección del reporte ya existía para el panel
+   del analizador; el contenedor de la vista solo da aire vertical. */
+.reportes-container {
+    padding: 4px 0 24px;
+}
+
+/* ------------------------------------------------------------
+   BÓVEDA · vista de la carpeta personal
+   ------------------------------------------------------------ */
+
+.boveda-container {
+    padding: 4px 0 24px;
+}
+
+.boveda-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.boveda-filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+.shared-toolbar {
+    justify-content: space-between;
+}
+
+.boveda-buscar {
+    height: 34px;
+    min-width: 220px;
+    padding: 0 12px;
+
+    border: 1px solid var(--borde-suave);
+    border-radius: 999px;
+
+    font-size: 13px;
+    color: var(--texto-1);
+    background: white;
+}
+
+.boveda-buscar:focus {
+    outline: none;
+    border-color: var(--primario);
+    box-shadow: 0 0 0 3px var(--marca-eco);
+}
+
+.boveda-filtro-label {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--texto-2);
+}
+
+.boveda-filtro-button {
+    height: 34px;
+    padding: 0 16px;
+
+    border: 1px solid var(--borde-suave);
+    border-radius: 999px;
+
+    background: white;
+    color: var(--texto-2);
+
+    font-weight: 600;
+    font-size: 13px;
+
+    cursor: pointer;
+
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.boveda-filtro-button:hover {
+    background: var(--fondo-hover);
+    border-color: var(--texto-4);
+}
+
+.boveda-filtro-button.activo {
+    border-color: var(--primario);
+    background: var(--primario);
+    color: white;
+    box-shadow: 0 0 0 3px var(--marca-eco);
+}
+
+.boveda-filtro-button.activo:hover {
+    background: var(--primario-hover);
+    border-color: var(--primario-hover);
+}
+
+.boveda-tipo {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--texto-2);
+}
+
+/* ============================================================
+   MODAL de edición en la Bóveda
+   ============================================================ */
+
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+}
+
+.modal.oculto {
+    display: none;
+}
+
+.modal-contenido {
+    background: white;
+    border-radius: var(--radio-md);
+    padding: 24px;
+    min-width: 320px;
+    max-width: 420px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+}
+
+.modal-contenido.modal-preview {
+    min-width: 500px;
+    max-width: 95vw;
+    padding: 16px;
+    max-height: 95vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Modal "Editar elemento" de la Bóveda (2026-11-29): un poco más ancho
+   y con aire entre input, nota y botones para que el texto no se vea
+   apretado. */
+.modal-contenido.modal-boveda {
+    min-width: min(380px, 92vw);
+    max-width: min(480px, 92vw);
+}
+
+.modal-boveda .modal-input {
+    margin-bottom: 12px;
+}
+
+.modal-boveda .preview-archivo-nota {
+    margin: 0 0 20px 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--texto-2);
+}
+
+.modal-boveda .modal-acciones {
+    padding-top: 16px;
+    border-top: 1px solid var(--borde);
+}
+
+/* Vista previa de un ARCHIVO compartido (Fase 2): resumen, tipos de
+   columna y tabla de solo lectura de las primeras filas. */
+.preview-archivo {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+}
+
+.preview-archivo-resumen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+
+    font-size: 13px;
+    color: var(--texto-2);
+}
+
+.preview-archivo-nota {
+    margin: 0;
+    font-size: 12px;
+    color: var(--texto-3);
+}
+
+.preview-archivo-acciones {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 4px;
+}
+
+.preview-archivo-tipos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 84px;
+    overflow-y: auto;
+}
+
+.preview-tipo-chip {
+    display: inline-flex;
+    align-items: center;
+
+    padding: 3px 9px;
+    border-radius: 999px;
+
+    background: var(--fondo-hover);
+    color: var(--texto-2);
+
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.modal-titulo {
+    margin: 0 0 16px 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--texto-1);
+}
+
+.modal-input {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 14px;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-ch);
+    margin-bottom: 20px;
+}
+
+.modal-acciones {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.modal-boton {
+    padding: 8px 16px;
+    font-size: 13px;
+    border-radius: var(--radio-ch);
+    border: 1px solid var(--borde);
+    background: white;
+    color: var(--texto-2);
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.modal-boton:hover {
+    background: var(--fondo-hover);
+}
+
+.modal-boton.primario {
+    background: var(--primario);
+    color: white;
+    border-color: var(--primario);
+}
+
+.modal-boton.primario:hover {
+    background: var(--primario-hover);
+    border-color: var(--primario-hover);
+}
+
+.modal-checklist {
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: var(--texto-2);
+}
+
+/* Acciones del archivo cargado (Nuevo archivo / Cambiar de tabla). */
+.upload-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* UX 2026-11-30: los modales aprovechan la pantalla sin salirse del
+   viewport y sus botones se envuelven en ventanas angostas. */
+.modal {
+    box-sizing: border-box;
+    padding: 24px;
+    overflow-y: auto;
+}
+
+.modal-contenido {
+    box-sizing: border-box;
+    width: 100%;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+}
+
+.admin-modal-backdrop {
+    box-sizing: border-box;
+    overflow-y: auto;
+}
+
+.admin-modal {
+    box-sizing: border-box;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+}
+
+@media (max-width: 600px) {
+
+    .modal {
+        padding: 12px;
+    }
+
+    .modal-contenido,
+    .modal-contenido.modal-preview,
+    .modal-contenido.modal-boveda {
+        min-width: 0;
+        max-width: 100%;
+        max-height: calc(100vh - 24px);
+        padding: 18px;
+    }
+
+    .modal-preview-encabezado,
+    .modal-acciones,
+    .admin-modal-buttons {
+        flex-wrap: wrap;
+    }
+
+    .modal-acciones .modal-boton,
+    .admin-modal-buttons button {
+        flex: 1 1 120px;
+    }
+
+    .admin-modal-backdrop {
+        padding: 12px;
+    }
+
+    .admin-modal {
+        max-height: calc(100vh - 24px);
+        padding: 20px;
+    }
+
+    .upload-actions .export-button {
+        flex: 1 1 180px;
+    }
+}
+
+/* Vista previa de la Bóveda: imagen de gráfica / PDF embebido */
+
+.boveda-preview-imagen,
+.boveda-preview-pdf {
+    width: 1200px;
+    height: 1000px;
+    max-width: 95vw;
+    max-height: 90vh;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--radio-ch);
+    background: white;
+}
+
+/* Override para iframe (PDF) */
+.boveda-preview-pdf {
+    min-height: 500px;
+}
+
+.boveda-preview-pdf-zona {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+}
+
+.boveda-preview-descarga {
+    font-size: 13px;
+    color: var(--primario);
+    font-weight: 600;
+    text-align: center;
+}
+
+.modal-preview-encabezado {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+/* ============================================================
+   VISTA "REPORTES" · MAQUETA EDITABLE DEL REPORTE (2026-11-05)
+   La vista reproduce el armado del PDF (encabezado, título,
+   intro en caja con listón rojo, ranuras, conclusiones y pie)
+   con inputs editables en su lugar.
+   ============================================================ */
+
+.reporte-selector {
+    max-width: 340px;
+    margin: 0 auto 18px;
+}
+
+.reporte-dropdown {
+    font-size: 14px;
+}
+
+.reporte-autocompletar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 14px;
+    margin: 0 auto 18px;
+}
+
+.reporte-autocompletar .field-hint {
+    max-width: 430px;
+}
+
+.reporte-maqueta {
+    max-width: 860px;
+    margin: 0 auto 18px;
+    padding: 26px 34px 20px;
+    background: var(--fondo-3);
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--radio-gr);
+    box-shadow: var(--sombra-1);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.reporte-maqueta-encabezado {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--borde-suave);
+}
+
+/* El PNG del logo es grande: la maqueta lo acota a la MISMA
+   proporción que imprime el PDF (90 pt de caja sobre carta). */
+.reporte-maqueta-logo {
+    height: 48px;
+    width: auto;
+    flex-shrink: 0;
+}
+
+.reporte-maqueta-empresa {
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--texto-1);
+}
+
+.reporte-maqueta-fecha {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--texto-3);
+    max-width: 220px;
+    text-align: right;
+}
+
+.reporte-input-titulo {
+    width: 100%;
+    font-family: inherit;
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--texto-1);
+    border: none;
+    border-bottom: 1.5px solid var(--borde-suave);
+    padding: 4px 2px 8px;
+    background: transparent;
+    outline: none;
+}
+
+.reporte-input-titulo:focus {
+    border-bottom-color: var(--marca);
+}
+
+.reporte-maqueta-titulo-zona {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.reporte-input-para,
+.reporte-input-periodo {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 10px;
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--radio-ch);
+    background: white;
+    color: var(--texto-2);
+    font: inherit;
+    font-size: 13px;
+}
+
+.reporte-maqueta-origen,
+.reporte-maqueta-alcance {
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--texto-3);
+}
+
+.reporte-caja {
+    position: relative;
+    background: var(--fondo-2);
+    border: 1px solid var(--borde-suave);
+    border-left: 3px solid var(--marca);
+    border-radius: var(--radio-md);
+    padding: 14px 16px 16px 20px;
+}
+
+.reporte-caja-etiqueta {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--gris-medio);
+    margin-bottom: 8px;
+}
+
+.reporte-textarea {
+    width: 100%;
+    border: none;
+    background: transparent;
+    outline: none;
+    resize: vertical;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--texto-2);
+    min-height: 60px;
+}
+
+.reporte-boton-auto {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    border: 1px solid var(--borde);
+    background: white;
+    color: var(--texto-2);
+    border-radius: var(--radio-ch);
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.reporte-boton-auto:hover {
+    border-color: var(--marca);
+    color: var(--marca);
+}
+
+/* Botón "✨ Redactar con IA" (prototipo 2026-11-10): esquina inferior
+   derecha de la caja de introducción, LEJOS del "↺ automático" (que
+   la comparte arriba). Mismo estilo discreto. No nace cuando no hay
+   llave (components/reportes.py). */
+.reporte-boton-ia {
+    position: absolute;
+    bottom: 10px;
+    right: 12px;
+    border: 1px solid var(--borde);
+    background: white;
+    color: var(--texto-2);
+    border-radius: var(--radio-ch);
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.reporte-boton-ia:hover {
+    border-color: var(--marca);
+    color: var(--marca);
+}
+
+.reporte-ranuras {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+/* Cada continuación ocupa todo el ancho de la página de la maqueta;
+   dentro, sus dos ranuras vuelven a formar dos columnas. */
+.reporte-ranuras .reporte-pagina-extra {
+    grid-column: 1 / -1;
+    padding-top: 18px;
+    border-top: 1px solid var(--borde-suave);
+}
+
+.reporte-pagina-encabezado {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.reporte-pagina-etiqueta {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--marca);
+}
+
+.reporte-pagina-titulo {
+    width: 100%;
+    box-sizing: border-box;
+    border: none;
+    border-bottom: 1px solid var(--borde-suave);
+    background: transparent;
+    padding: 4px 2px 7px;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--texto-1);
+    outline: none;
+}
+
+.reporte-pagina-comentario {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--radio-ch);
+    background: white;
+    padding: 8px 10px;
+    resize: vertical;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--texto-2);
+}
+
+.reporte-slot-lectura {
+    flex-basis: 100%;
+    box-sizing: border-box;
+    min-height: 54px;
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--radio-ch);
+    background: white;
+    padding: 8px 10px;
+    resize: vertical;
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--texto-2);
+}
+
+/* Renglón "N páginas del reporte" con ➕ Añadir / ➖ Quitar (2026-12-01;
+   sustituye al dropdown 2/4/6 del panel ejecutivo). */
+.reporte-controles-ranuras {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.reporte-controles-ranuras .export-button {
+    white-space: nowrap;
+}
+
+.reporte-controles-ranuras .control-label {
+    margin: 0;
+    white-space: nowrap;
+}
+
+.reporte-controles-ranuras .field-hint {
+    flex: 1;
+    min-width: 0;
+}
+
+.reporte-slot {
+    border: 1.5px dashed var(--borde);
+    border-radius: var(--radio-md);
+    padding: 14px 16px;
+    background: var(--fondo-2);
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px 12px;
+}
+
+.reporte-slot-titulo {
+    flex-basis: 100%;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--gris-medio);
+}
+
+.reporte-slot-miniatura {
+    flex-shrink: 0;
+    width: 180px;
+    height: auto;
+    min-height: 130px;
+    border-radius: var(--radio-ch);
+    background: white;
+    border: 1px solid var(--borde-suave);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+}
+
+.reporte-slot-marcador {
+    width: 100%;
+    padding: 18px 6px;
+    text-align: center;
+    font-size: 22px;
+    background: var(--fondo-2);
+    border: 1px dashed var(--borde-suave);
+    border-radius: var(--radio-ch);
+}
+
+.reporte-slot-dropdown {
+    flex-grow: 1;
+    min-width: 0;
+    font-size: 13px;
+}
+
+.reporte-slot-imagen {
+    width: 100%;
+    height: auto;
+    max-height: 140px;
+    object-fit: contain;
+    border-radius: var(--radio-ch);
+    background: white;
+}
+
+.reporte-slot-imagen-falta {
+    padding: 8px 6px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--marca-hover);
+    font-weight: 600;
+    background: white;
+    border: 1px dashed var(--borde-suave);
+    border-radius: var(--radio-ch);
+}
+
+.reporte-slot-aviso {
+    flex-basis: 100%;
+    min-height: 14px;
+}
+
+.reporte-aviso-texto {
+    font-size: 12px;
+    color: var(--texto-4);
+    font-style: italic;
+}
+
+.reporte-aviso-vacio {
+    display: none;
+}
+
+.reporte-slot-nombre {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--texto-1);
+    overflow-wrap: anywhere;
+    max-width: 100%;
+    text-align: center;
+}
+
+.reporte-slot-fecha {
+    display: none;
+    font-size: 10px;
+    color: var(--texto-4);
+}
+
+.reporte-slot-perdida {
+    color: #9a3412;
+    background: #fff7ed;
+    border: 1px solid #fdba74;
+}
+
+.reporte-maqueta-pie {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 12px;
+    border-top: 1px solid var(--borde-suave);
+    font-size: 12px;
+    color: var(--texto-3);
+}
+
+.reporte-maqueta-empresa-pie {
+    color: var(--texto-3);
+}
+
+@media (max-width: 720px) {
+    .reporte-ranuras {
+        grid-template-columns: 1fr;
+    }
+
+    .reporte-maqueta-fecha {
+        display: none;
+    }
+}
+
+/* ============================================================
+   SELECTOR DE TABLA (libros multi-hoja, la "Herramienta")
+   ============================================================ */
+
+.hoja-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.hoja-selector .info-message {
+    margin-bottom: 0;
+}
+
+.hoja-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+}
+
+.hoja-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+
+    padding: 16px;
+
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+
+    background: white;
+
+    text-align: left;
+
+    cursor: pointer;
+
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hoja-card:hover {
+    border-color: var(--primario);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+
+.hoja-card-icono {
+    font-size: 20px;
+    line-height: 1;
+}
+
+.hoja-card-cuerpo {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.hoja-card-titulo {
+    font-size: 14px;
+    color: var(--texto-1);
+}
+
+.hoja-card-meta {
+    color: var(--texto-3);
+    font-size: 12px;
+}
+
+.hoja-card-accion {
+    margin-top: 4px;
+    color: var(--primario);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* ============================================================
+   FILTROS DE DATOS (v1)
+   ============================================================ */
+
+.filtros-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-end;
+}
+
+.filtros-controls .control-group {
+    min-width: 220px;
+    flex: 1 1 220px;
+}
+
+.filtros-controls .section-hint {
+    width: 100%;
+    margin: 0;
+    color: var(--texto-3);
+    font-size: 12px;
+}
+
+@media (max-width: 720px) {
+    .filtros-controls .control-group {
+        min-width: 100%;
+    }
 }

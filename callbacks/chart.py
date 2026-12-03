@@ -13,6 +13,13 @@ from dash.exceptions import PreventUpdate
 from app_instance import app, chart_generator
 from core.helpers import restore_column_types, user_facing_error
 from core.security import require_session
+from services.chart_image import precalentar
+from services.filtros_datos import aplicar_filtro
+from services.report_summary import (
+    descripcion_figura,
+    encabezado_archivo,
+    resumen_grafica,
+)
 
 
 # ============================================================
@@ -23,7 +30,8 @@ from core.security import require_session
 @app.callback(
     Output(
         "chart-output",
-        "figure"
+        "figure",
+        allow_duplicate=True
     ),
 
     Output(
@@ -33,17 +41,29 @@ from core.security import require_session
 
     Output(
         "current-figure-store",
-        "data"
+        "data",
+        allow_duplicate=True
     ),
 
     Output(
         "chart-placeholder",
-        "style"
+        "style",
+        allow_duplicate=True
     ),
 
     Output(
         "chart-output",
-        "style"
+        "style",
+        allow_duplicate=True
+    ),
+
+    # Parámetros de la gráfica activa + comentario ya calculado. Se
+    # AGREGA AL FINAL para no cambiar el orden que ya usan los tests.
+    # Lo consume el panel del reporte: "Agregar" no relee el DataFrame.
+    Output(
+        "chart-params-store",
+        "data",
+        allow_duplicate=True
     ),
 
     Input(
@@ -86,6 +106,31 @@ from core.security import require_session
         "data"
     ),
 
+    # Nombre del archivo de origen, para etiquetar la gráfica en el
+    # reporte. Va al final y con default para no romper las llamadas
+    # posicionales de los tests.
+    State(
+        "current-file-store",
+        "data"
+    ),
+
+    # ========================================================
+    # FILTROS DE DATOS (v1): NUEVOS DESPUÉS del filename para no
+    # romper la posición de los tests (los 4 con default None, como
+    # filename arriba). UN filtro a la vez: columna+valor O rango de
+    # fechas (services/filtros_datos.py decide).
+    # ========================================================
+    State("filtro-col", "value"),
+    State("filtro-val", "value"),
+    State("filtro-fechas", "start_date"),
+    State("filtro-fechas", "end_date"),
+
+    # Intervalo de filas vigente (2026-12-01). Va AL FINAL con default
+    # para no romper las llamadas posicionales de los tests. Solo
+    # alimenta la línea "Alcance" del reporte: la gráfica describe el
+    # subconjunto que el usuario está analizando.
+    State("rango-filas-store", "data"),
+
     prevent_initial_call=True
 )
 def generate_chart(
@@ -96,7 +141,13 @@ def generate_chart(
     period,
     nbins,
     dataframe_json,
-    analysis
+    analysis,
+    filename=None,
+    filtro_columna=None,
+    filtro_valor=None,
+    filtro_desde=None,
+    filtro_hasta=None,
+    rango=None,
 ):
 
     require_session()
@@ -126,7 +177,8 @@ def generate_chart(
             {},
             warning("⚠️ Primero debes cargar un archivo Excel."),
             None,
-            *show_placeholder
+            *show_placeholder,
+            None
         )
 
     if selected_column is None:
@@ -135,7 +187,8 @@ def generate_chart(
             {},
             warning("⚠️ Selecciona una columna."),
             None,
-            *show_placeholder
+            *show_placeholder,
+            None
         )
 
     if selected_chart is None:
@@ -144,7 +197,8 @@ def generate_chart(
             {},
             warning("⚠️ Selecciona un tipo de gráfica."),
             None,
-            *show_placeholder
+            *show_placeholder,
+            None
         )
 
     try:
@@ -167,8 +221,37 @@ def generate_chart(
         restore_column_types(dataframe, analysis)
 
         # ====================================================
+        # FILTROS DE DATOS (v1)
+        # ====================================================
+        # El filtrado ocurre EN SERVIDOR, justo antes de generar: la
+        # gráfica describe los datos filtrados y el detalle textual
+        # viaja en params["filtros"] para el reporte. Un filtro
+        # inconsistente SOLO avisa (no destruye la última gráfica).
+
+        try:
+            dataframe, detalle_filtro = aplicar_filtro(
+                dataframe,
+                filtro_columna,
+                filtro_valor,
+                filtro_desde,
+                filtro_hasta,
+            )
+        except ValueError as error:
+            return (
+                {},
+                warning(f"⚠️ {error}"),
+                None,
+                *show_placeholder,
+                None
+            )
+
+        # ====================================================
         # GENERAR GRÁFICA
         # ====================================================
+        # Calienta kaleido en segundo plano mientras el usuario mira la
+        # gráfica: el primer "Agregar al reporte" no espera el arranque
+        # del navegador headless (~8 s).
+        precalentar()
 
         figure = chart_generator.generate(
             dataframe=dataframe,
@@ -186,6 +269,54 @@ def generate_chart(
         store_values = figure.to_plotly_json()
 
         # ====================================================
+        # PARÁMETROS PARA EL REPORTE
+        # ====================================================
+        # El comentario y el encabezado se calculan AQUÍ, con el
+        # DataFrame y los parámetros de esta gráfica: "Agregar al
+        # reporte" no vuelve a leer el DataFrame ni recalcula nada.
+
+        params = {
+            "tipo": selected_chart,
+            "columna": selected_column,
+            "secundaria": secondary_column,
+            "periodo": period,
+            "nbins": nbins if selected_chart == "histogram" else None,
+            # Filtro aplicado (v1): texto humano para el PDF ("Filtro:
+            # «Concepto» = Renta") y cadena vacía si no se filtró.
+            "filtros": detalle_filtro,
+            "descripcion": (
+                f"{descripcion_figura(selected_chart, selected_column, secondary_column, period)}"
+                + (f" — {detalle_filtro}" if detalle_filtro else "")
+            ),
+            "comentario": resumen_grafica(
+                dataframe,
+                tipo=selected_chart,
+                columna=selected_column,
+                secundaria=secondary_column,
+                periodo=period,
+                nbins=nbins,
+            ),
+            "encabezado": (
+                encabezado_archivo(filename, dataframe) if filename else ""
+            ),
+            "archivo": filename,
+        }
+
+        # Intervalo de filas vigente: es un HECHO del análisis (no se
+        # infiere). Se guarda en el payload de la Bóveda para que la
+        # maqueta y el PDF lo estampen en la línea "Alcance: …".
+        if (
+            isinstance(rango, dict)
+            and rango.get("desde")
+            and rango.get("hasta")
+        ):
+            params["rango"] = {
+                "desde": rango.get("desde"),
+                "hasta": rango.get("hasta"),
+                "filas": rango.get("filas"),
+            }
+
+        # ====================================================
         # MENSAJE
         # ====================================================
 
@@ -198,7 +329,8 @@ def generate_chart(
             figure,
             message,
             store_values,
-            *show_chart
+            *show_chart,
+            params
         )
 
     except Exception as error:
@@ -210,5 +342,6 @@ def generate_chart(
                 error
             ),
             None,
-            *show_placeholder
+            *show_placeholder,
+            None
         )

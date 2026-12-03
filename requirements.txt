@@ -27,15 +27,22 @@ numpy==2.5.2
 openpyxl==3.1.5
 packaging==26.3
 pandas==3.0.5
+pillow==13.0.0
 plotly==7.0.0
 pluggy==1.6.0
 pydantic==2.13.5
 pydantic_core==2.46.5
 Pygments==2.21.0
+pywebview==6.2.1
+pythonnet==3.2.1        # requiere clr_loader; la carga es via 'clr'
+clr_loader==0.3.1
+pyinstaller==6.22.3
+pypdf==6.21.2
 pytest==9.1.1
 python-dateutil==2.9.0.post0
 python-dotenv==1.2.3
 PyYAML==6.0.3
+reportlab==5.1.0
 requests==2.34.2
 retrying==1.4.2
 setuptools==84.0.0
@@ -51,3 +58,10 @@ Werkzeug==3.1.8
 xlrd==2.0.2
 zipp==4.1.0
 gunicorn==23.0.0
+
+# --- Solo desarrollo / empaquetado ---
+# pypdf: lo usa la suite de tests para leer el PDF generado.
+# pyinstaller==6.22.3: congela el .exe (ver CAyLIAnalyzer.spec).
+# pywebview / pythonnet / clr_loader: SOLO los usa desktop.py (ventana
+# nativa del modo escritorio); en un despliegue puramente servidor se
+# pueden remover sin afectar a la app web.

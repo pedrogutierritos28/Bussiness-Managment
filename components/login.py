@@ -22,13 +22,10 @@ def login_layout():
             html.Div(
                 className="login-card",
                 children=[
-                    html.Div(
-                        className="login-brand-icon",
-                        children="📊",
-                    ),
-                    html.H1(
-                        "CA Y LI Analyzer",
-                        className="login-brand",
+                    html.Img(
+                        src="/assets/logo.png",
+                        className="login-brand-logo",
+                        alt="",
                     ),
                     html.H2(
                         f"{saludo}",

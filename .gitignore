@@ -1,9 +1,11 @@
-venv/
+# Salidas de compilación de la versión escritorio (PyInstaller).
+build/
+dist/
+
+# Caché de Python.
 __pycache__/
 *.pyc
+
+# Secretos locales
 .env
-*.db
-.venv/
-.pytest_cache/
-*.xlsx
-*.xls
+

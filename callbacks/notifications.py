@@ -8,7 +8,11 @@ mensajes que ya despliega la UI:
 
     - "file-status"    (carga del Excel)
     - "chart-message"  (generación de gráficas)
-    - "export-message" (descargas CSV/PNG/reporte)
+    - "rango-message"  (intervalo de filas)
+    - "boveda-message" (acciones de la Bóveda y guardado de gráficas)
+    - "admin-message"  (acciones de la vista de Administración)
+    - "shared-message" (acciones de Archivos compartidos)
+    - "share-message"  (compartir el archivo del analizador)
 
 Cuando cualquiera de ellos recibe un mensaje con clase CSS
 success/warning/error-message, este módulo lo replica como un toast.
@@ -119,7 +123,16 @@ def _register_mirror(target_id: str) -> None:
         return payload
 
 
-for _message_container_id in ("file-status", "chart-message", "export-message"):
+for _message_container_id in (
+    "file-status",
+    "chart-message",
+    "rango-message",
+    "boveda-message",
+    "admin-message",
+    "shared-message",
+    "share-message",
+    "report-message",
+):
     _register_mirror(_message_container_id)
 
 
