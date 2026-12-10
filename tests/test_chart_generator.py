@@ -47,7 +47,12 @@ def test_numeric_chart_options():
 
     assert "bar" in values
     assert "line" in values
-    assert "histogram" in values
+    assert "combo" in values
+    assert "scatter" in values
+    assert "bubbles" in values
+    # 2026-12-08: histograma y caja se retiraron del catálogo.
+    assert "histogram" not in values
+    assert "box" not in values
 
 
 def test_categorical_chart_options():
@@ -65,6 +70,9 @@ def test_categorical_chart_options():
 
     assert "bar" in values
     assert "pie" in values
+    assert "donut" in values
+    assert "funnel" in values
+    assert "waterfall" in values
 
 
 def test_generate_bar_chart():
@@ -126,7 +134,23 @@ def test_generate_pie_chart():
     assert figure is not None
 
 
-def test_generate_histogram():
+def test_generate_donut_has_hole():
+
+    generator = ChartGenerator()
+
+    dataframe = create_test_dataframe()
+
+    figure = generator.generate(
+        dataframe,
+        "Departamento",
+        "donut"
+    )
+
+    assert figure is not None
+    assert figure.data[0].hole > 0
+
+
+def test_generate_combo_uses_secondary_axis():
 
     generator = ChartGenerator()
 
@@ -135,26 +159,110 @@ def test_generate_histogram():
     figure = generator.generate(
         dataframe,
         "Salario",
-        "histogram"
+        "combo",
+        secondary_column="Edad",
     )
 
     assert figure is not None
+    assert len(figure.data) == 2
+    assert figure.layout.yaxis2.title.text == "Edad"
 
 
-def test_numeric_box_chart_option():
+def test_generate_combo_without_secondary_raises():
 
     generator = ChartGenerator()
 
-    charts = generator.get_available_charts(
-        "numeric"
+    dataframe = create_test_dataframe()
+
+    try:
+        generator.generate(dataframe, "Salario", "combo")
+    except ValueError as error:
+        assert "segunda" in str(error).lower()
+    else:
+        raise AssertionError("La combinada sin segunda columna debe fallar")
+
+
+def test_generate_funnel_from_categories():
+
+    generator = ChartGenerator()
+
+    dataframe = create_test_dataframe()
+
+    figure = generator.generate(
+        dataframe,
+        "Departamento",
+        "funnel"
     )
 
-    values = [
-        chart["value"]
-        for chart in charts
-    ]
+    assert figure is not None
+    # value_counts descendente: Ventas y Sistemas empatan arriba.
+    assert set(figure.data[0].y) == {
+        "Sistemas", "Recursos Humanos", "Ventas"
+    }
 
-    assert "box" in values
+
+def test_generate_waterfall_sums_the_total():
+
+    generator = ChartGenerator()
+
+    dataframe = create_test_dataframe()
+
+    figure = generator.generate(
+        dataframe,
+        "Departamento",
+        "waterfall"
+    )
+
+    assert figure is not None
+    assert list(figure.data[0].measure)[-1] == "total"
+    assert figure.data[0].y[-1] == 5
+
+
+def test_generate_bubbles_with_size_column():
+
+    generator = ChartGenerator()
+
+    dataframe = create_test_dataframe()
+
+    figure = generator.generate(
+        dataframe,
+        "Salario",
+        "bubbles",
+        secondary_column="Edad",
+        size_column="Edad",
+    )
+
+    assert figure is not None
+    assert figure.data[0].marker.size is not None
+    assert figure.layout.xaxis.title.text == "Salario"
+
+
+def test_generate_bubbles_without_size_raises():
+
+    generator = ChartGenerator()
+
+    dataframe = create_test_dataframe()
+
+    try:
+        generator.generate(
+            dataframe, "Salario", "bubbles", secondary_column="Edad"
+        )
+    except ValueError as error:
+        assert "tamaño" in str(error).lower()
+    else:
+        raise AssertionError("Las burbujas sin tamaño deben fallar")
+
+
+def test_generate_histogram_is_not_supported_anymore():
+
+    generator = ChartGenerator()
+
+    try:
+        generator.generate(create_test_dataframe(), "Salario", "histogram")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("El histograma ya no debe existir")
 
 
 def test_numeric_scatter_chart_option():
@@ -230,38 +338,7 @@ def test_generate_line_numeric_uses_row_label():
     assert first_row == 1
 
 
-def test_generate_histogram_with_nbins():
-
-    generator = ChartGenerator()
-
-    dataframe = create_test_dataframe()
-
-    figure = generator.generate(
-        dataframe,
-        "Salario",
-        "histogram",
-        nbins=10
-    )
-
-    assert figure is not None
-
-
-def test_generate_box_chart():
-
-    generator = ChartGenerator()
-
-    dataframe = create_test_dataframe()
-
-    figure = generator.generate(
-        dataframe,
-        "Salario",
-        "box"
-    )
-
-    assert figure is not None
-
-
-def test_date_includes_histogram_option():
+def test_date_offers_line_and_bar_only():
 
     generator = ChartGenerator()
 
@@ -274,7 +351,9 @@ def test_date_includes_histogram_option():
         for chart in charts
     ]
 
-    assert "histogram" in values
+    assert "line" in values
+    assert "bar" in values
+    assert "histogram" not in values
 
 
 def test_infer_time_period_daily():

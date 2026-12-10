@@ -140,9 +140,10 @@ def test_detalle_cae_a_la_siguiente_pagina_sin_partirse():
     assert len(lector.pages) >= 2
     texto = texto_de(pdf)
 
-    # La gráfica existe completa y llega DESPUÉS de las conclusiones.
+    # 2026-12-06: Conclusiones y Acción cierran la ÚLTIMA hoja, después
+    # de las continuaciones; la gráfica extra llega ANTES.
     assert "Detalle por categoría" in texto
-    assert texto.index("Conclusiones") < texto.index("Detalle por categoría")
+    assert texto.index("Detalle por categoría") < texto.index("Conclusiones")
 
 
 def test_encabezado_estampa_empresa_y_pie_toda_pagina():
@@ -314,6 +315,37 @@ def test_accion_recomendada_va_despues_de_las_conclusiones():
     assert texto.index("Los hallazgos") < texto.index("Acción recomendada")
 
 
+def test_cierre_va_despues_de_las_continuaciones():
+    """2026-12-06: Conclusiones/Acción cierran la ÚLTIMA hoja, tras las
+    páginas de continuación (no entre la página 1 y ellas)."""
+
+    pdf = construir_pdf_dashboard(
+        titulo="Reporte",
+        texto_intro="Intro.",
+        ranuras=ranuras_dos(),
+        texto_conclusiones="Conclusión final del reporte.",
+        accion_recomendada="Acción de cierre.",
+        paginas_extra=[
+            {
+                "titulo": "Detalle regional",
+                "texto": "Continuación con el detalle.",
+                "figuras": [ranura("Norte vs Sur", comentado=True)],
+            },
+        ],
+    )
+
+    texto = texto_de(pdf)
+
+    assert (
+        texto.index("Detalle regional")
+        < texto.index("Conclusión final del reporte.")
+    )
+    assert (
+        texto.index("Conclusión final del reporte.")
+        < texto.index("Acción de cierre.")
+    )
+
+
 def test_pagina_extra_vacia_no_genera_hoja_en_blanco():
     pdf = construir_pdf_dashboard(
         titulo="Reporte",
@@ -326,6 +358,29 @@ def test_pagina_extra_vacia_no_genera_hoja_en_blanco():
     )
 
     assert len(PdfReader(io.BytesIO(pdf)).pages) == 1
+
+
+def test_pagina_extra_sin_titulo_imprime_su_contenido():
+    """La continuación nace sin título: el PDF no debe romperse."""
+
+    pdf = construir_pdf_dashboard(
+        titulo="Reporte",
+        texto_intro="Intro.",
+        ranuras=ranuras_dos(),
+        texto_conclusiones="Fin.",
+        paginas_extra=[
+            {
+                "titulo": "",
+                "texto": "Continuación del reporte.",
+                "figuras": [ranura("Detalle de costos")],
+            },
+        ],
+    )
+
+    lector = PdfReader(io.BytesIO(pdf))
+
+    assert len(lector.pages) == 2
+    assert "Continuación del reporte." in texto_de(pdf)
 
 
 def test_lectura_clave_enorme_se_recorta_en_la_tarjeta():

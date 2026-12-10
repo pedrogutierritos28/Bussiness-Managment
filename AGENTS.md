@@ -99,9 +99,17 @@ components/
   analyzer.py           Layout de la vista del analizador. Solo PINTA a
                         partir de un estado (default: vacío); NO monta
                         stores: los 8 del analizador viven en el layout
-                        raíz (app.py). Incluye la sección del intervalo
-                        de filas (interval-section) y el botón
-                        "Guardar gráfica en Bóveda" (boveda-save). El
+                        raíz (app.py). Organizado en CUATRO PESTAÑAS por
+                        función (2026-12-07, decisión 26): "Análisis",
+                        "Gráficas", "Resumen por" y "Calidad" viven
+                        SIEMPRE montadas (paneles `analyzer-panel`) y solo
+                        alternan su `display`; la barra
+                        `analyzer-tabs-bar` (con las acciones del archivo
+                        "Cambiar de tabla" y "Nuevo archivo") aparece solo
+                        con archivo. La sección del intervalo de filas
+                        (interval-section) vive dentro de "Análisis" y el
+                        botón "Guardar gráfica en Bóveda" (boveda-save)
+                        dentro de "Gráficas". El
                         botón "🗑️ Nuevo archivo" usa
                         `estado.clear_file_button_style` (2026-11-08):
                         nacía oculto "en duro" y en el shell precargado
@@ -119,20 +127,47 @@ components/
                         `UploadState.as_outputs()` devuelve un tuple de
                         26 valores que casa con process_excel/rango
                         (los Outputs nuevos SIEMPRE al final).
+  analyzer_tabs.py      Regla PURA de las pestañas del analizador
+                        (2026-12-07): PESTANAS/ETIQUETAS/ICONOS,
+                        `tiene_archivo(file_info_style)`,
+                        `pestana_inicial` (sin archivo "Análisis"; con
+                        archivo y gráfica "Gráficas"), `estilos_paneles`,
+                        `clases_pestanas`. La comparten el layout y
+                        callbacks/tabs.py: no duplicar la regla.
+  graficas_sugeridas.py Tarjetas de "Gráficas sugeridas" (ids de patrón
+                        {"type": "grafica-sugerida", "index"}); la
+                        PRIMERA se dibuja sola (híbrido). Solo
+                        presentación: la selección vive en
+                        services/sugerencias_graficas.py.
+  calidad.py            Pestaña "Calidad": semáforo de completitud,
+                        chips (registros/columnas/duplicados),
+                        completitud por columna y hallazgos con
+                        severidad. SEÑALA, no edita. Degrada con
+                        `calidad_datos.desde_analisis` si el análisis es
+                        viejo y no trae `result["calidad"]`.
+  resumen_por.py        Pestaña "Resumen por": esqueleto estático
+                        (dimensión/medida/agregación + botón), tabla del
+                        ranking y `dcc.Graph` estático; el callback solo
+                        cambia `figure` para no nacer con ancho 0.
   reportes.py           Vista "Reportes": maqueta EDITABLE del PDF —
-                        selector de plantilla, título, destinatario,
-                        periodo, intro y conclusiones in-place,
-                        PÁGINAS con dos ranuras cada una (➕ Añadir /
-                        ➖ Quitar última), título y comentario por
-                        página, "Lectura clave" por gráfica, línea de
-                        alcance, "Acción recomendada" y descarga. La
+                        selector de plantilla; barra de edición FUERA
+                        de la hoja (paginador ‹ Página N de M ›,
+                        "➕ Nueva página", "🗑️ Eliminar página" y
+                        Autocompletar); título y metadatos en línea,
+                        intro y conclusiones in-place (secciones con
+                        listón corto, campo blanco y pista externa),
+                        PÁGINAS de dos ranuras (una visible a la vez)
+                        con título/comentario, "Lectura clave" por
+                        gráfica, línea de alcance, "Acción recomendada"
+                        (cierre de la última página) y descarga. La
                         plantilla 'lista' conserva su panel heredado
                         (congelado, sin vía de entrada).
   report.py             Helpers PUROS del reporte (sin layout ni
                         callbacks): normalizar_reporte (endurecimiento
-                        del contenido de report-store, esquema v4 con
+                        del contenido de report-store, esquema v5 con
                         plantilla/textos automáticos/ranuras/páginas/
-                        lecturas/periodo/acción), componer_alcance,
+                        pagina_actual/lecturas/periodo/acción),
+                        componer_alcance,
                         lectura_para_ranura, construir_lista_reporte
                         (plantilla 'lista') y CAMPOS_ITEM. Los usan
                         callbacks/report.py y la vista reportes.py (no
@@ -268,6 +303,33 @@ callbacks/              Cada módulo registra sus callbacks con @app.callback
                         filtrado EN SERVIDOR con aplicar_filtro; el
                         detalle viaja en params["filtros"] y el
                         intervalo en params["rango"])
+  tabs.py               cambiar_pestana_analizador (2026-12-07): Input
+                        file-info.style + clics de patrón
+                        {"type": "analyzer-tab", "index"} y State de
+                        current-figure-store; 6 Outputs (estilo de la
+                        barra, estilos de los 4 paneles y clases de los
+                        botones). require_session() primera línea y
+                        guard anti-fantasma (n_clicks=0 -> PreventUpdate).
+                        Sin archivo la barra se oculta; con archivo y
+                        gráfica activa repinta "Gráficas", si no
+                        "Análisis".
+  sugerencias.py        actualizar_sugerencias (espejo sobre
+                        analysis-store: repinta las tarjetas con el MISMO
+                        helper del layout) y grafica_sugerida (híbrido:
+                        auto-dibuja la PRIMERA sugerencia si no hay
+                        gráfica activa y cambia con un clic; reutiliza
+                        generate_chart y sincroniza column-selector y
+                        chart-type-selector). require_session() + guard.
+  calidad.py            actualizar_calidad (espejo sobre analysis-store):
+                        repinta #calidad-panel-contenido. No agrega
+                        Outputs a los contratos de upload/rango.
+  resumen.py            actualizar_controles_resumen (espejo: opciones
+                        de dimensión/medida y LIMPIA el resultado previo
+                        al cambiar de archivo/intervalo),
+                        generar_resumen (tabla + barras + payload del PDF
+                        en resumen-figura-store) y guardar_resumen_boveda
+                        (dos pasos reutilizando
+                        callbacks.boveda._guardar_grafica_puro).
   report.py             Callbacks del reporte (vista "Reportes"):
                         gestionar_reporte (persistir textos al
                         desenfocar, plantilla, ranuras desde la Bóveda,
@@ -287,7 +349,36 @@ callbacks/              Cada módulo registra sus callbacks con @app.callback
                         replican como toast vía dcc.Store("toast-inbox").
 services/               Lógica de negocio pura (sin Dash):
   excel_analyzer.py     Detección de tipos, estadísticas, identificadores
-  chart_generator.py    Generación de figuras Plotly
+                        y, desde 2026-12-07, el bloque `calidad` DENTRO
+                        del análisis (calculado una sola vez con el
+                        DataFrame; ver calidad_datos.py).
+  calidad_datos.py      Informe de la pestaña "Calidad" (puro, sin
+                        red): semáforo por completitud, resumen de
+                        columnas, duplicados, columnas vacías, plantilla
+                        en cero, folios repetidos, atípicos (1.5 IQR),
+                        categorías inconsistentes y negativos.
+                        `desde_analisis(analysis)` degrada sin DataFrame
+                        para análisis viejos.
+  sugerencias_graficas.py Sugerencias por tipo de dato (numérica ->
+                        línea de su evolución; fecha -> línea mensual;
+                        categórica -> barras; segunda numérica ->
+                        dispersión; tercera numérica -> burbujas;
+                        booleana -> barras). Nunca sugiere identificadores
+                        ni columnas constantes; tope 4. Desde 2026-12-08
+                        ya NO sugiere histograma ni caja (decisión 27).
+  resumen_por.py        "Resumen por": opciones de dimensión/medida,
+                        `agregar(df, dimensión, medida, suma/promedio/
+                        conteo)` con agrupación de vacíos en «(sin dato)»
+                        y tope 15 filas, y `figura_resumen` (barras con
+                        el estilo de marca). ValueError con mensaje de
+                        usuario.
+  chart_generator.py    Generación de figuras Plotly con el estilo de
+                        marca. Catálogo 2026-12-08 (decisión 27): bar,
+                        line, pie, donut (anillo), combo (barras+línea
+                        con eje secundario), funnel (embudo por
+                        conteos), waterfall (cascada por conteos),
+                        scatter y bubbles (dispersión con tamaño).
+                        Retirados histogram y box.
   supabase_client.py    Autenticación: sign_in + lectura de rol desde
                         public.profiles (cliente admin)
   shared_files.py       Persistencia de archivos compartidos (tabla
@@ -381,7 +472,21 @@ scripts/                Spikes de R0 (spike_pdf.py, spike_frozen.py):
                         copia .env junto al exe, lo lanza y espera
                         código 0; los logs quedan en
                         %LOCALAPPDATA%\CAyLIAnalyzer\app.log).
-tests/                  Suite pytest (invoca callbacks directamente)
+                        simular_datos_herramienta.py (2026-12-07):
+                        genera en samples/ libros .xlsx de PRUEBA con
+                        valores literales que reproducen la estructura
+                        de la Herramienta Financiera México (nunca toca
+                        el .xlsm real): variante "realista" (calidad en
+                        verde) y "problemas" (suciedad deliberada para
+                        la pestaña Calidad). Se autoverifica con
+                        detectar_tablas/extraer_tabla antes de terminar;
+                        ver samples/README.md.
+samples/                Libros simulados de prueba (SIN versionar:
+                        .gitignore) + README con el recorrido manual.
+tests/                  Suite pytest (invoca callbacks directamente;
+                        desde 2026-12-07 incluye test_analyzer_tabs.py,
+                        test_sugerencias.py, test_calidad_datos.py y
+                        test_resumen_por.py)
 assets/style.css        Estilos (Dash los sirve automáticamente)
 assets/keyboard.js      Atajos y foco de modales (Escape, Enter NO
                         destructivo, autofoco; decisión 23). Dash lo
@@ -629,27 +734,73 @@ Regla de capas: la lógica de negocio va en `services/`; los callbacks en
       in-place (título, intro, conclusiones, ranuras).
     - **La plantilla ejecutiva asigna gráficas DESDE LA BÓVEDA
       (RANURAS)**: dropdowns patterned `{"type":"report-slot","index"}`
-      (máx `RANURAS_TOPE` = 6 posiciones, repartidas en páginas de 2;
-      duplicados rechazados con warning). El store solo guarda IDS;
-      `normalizar_reporte` los recorta al tope y limpia vacíos. Borrar
+      (2 por página; el tope `RANURAS_TOPE` = `RANURAS_EJECUTIVO *
+      MAX_PAGINAS_REPORTE` = 40 es solo un guard TÉCNICO, no una regla
+      de producto; duplicados rechazados con warning). El store solo
+      guarda IDS;
+      `normalizar_reporte` los recorta/rellena al total vigente y
+      limpia vacíos. Borrar
       el item de la Bóveda NO rompe el reporte: la maqueta avisa
       "⚠️ eliminada de la Bóveda". La revalidación de la Bóveda usa los
       ids PROPUESTOS (la ranura en edición ya aplicada,
       `_ids_propuestos_de_disparo`): con el store viejo, TODA primera
       asignación a una ranura vacía fallaba (bug corregido el
       2026-11-06).
-    - **PÁGINAS, LECTURA CLAVE, ALCANCE Y ACCIÓN (2026-12-01; revoca
-      el dropdown 2/4/6).** La vista ya no pregunta "cuántas gráficas":
-      muestra "N página(s) del reporte" con `report-add-page` y
-      `report-remove-page`; internamente mueve `total_ranuras` entre
-      2/4/6 (sin migrar el store ni perder asignaciones ocultas). Cada
-      continuación tiene título (`report-page-title`) y comentario
-      (`report-page-comment`) editables; en el PDF arranca en hoja
-      nueva (`PageBreak`) con su título/texto. Cada ranura gana un
-      textarea "Lectura clave" (`report-slot-lectura`) que edita SOLO
-      la presentación de ESTE reporte (`lecturas` por id de Bóveda; una
-      edición vacía oculta deliberadamente el comentario original) y
-      alimenta las conclusiones automáticas. La línea "Alcance: …"
+    - **PÁGINAS, LECTURA CLAVE, ALCANCE Y ACCIÓN (2026-12-01; stepper
+      retirado 2026-12-06).** La vista
+      ya no pregunta "cuántas gráficas": la BARRA DE EDICIÓN vive FUERA
+      de la hoja (`.reporte-barra`) y muestra un PAGINADOR
+      `‹ Página N de M ›` (`report-prev-page` / `report-pages-label` /
+      `report-next-page`) + "➕ Nueva página" (`report-add-page`) +
+      "🗑️ Eliminar página" (`report-remove-page`) + "⚡ Autocompletar".
+      Internamente mueve `total_ranuras` de 2 en 2 (2 por página,
+      dinámico, sin límite de producto); las flechas solo cambian la
+      página VISIBLE (una a la vez), "Nueva página" añade una página
+      vacía al final y salta a ella y "Eliminar página" borra la actual
+      (deshabilitado en la página 1; las posteriores recorren un
+      lugar). Los botones de flecha son icónicos (`title` y
+      `aria-label`), el contador dice "Página 1 de 1", "Página 2 de 3"
+      (`_rotulo_paginas`; texto SOLO de UI) y los extremos se
+      deshabilitan de verdad. `#report-panel-ejecutivo` conserva su
+      `style` (block/none) y dentro aloja la barra + la hoja
+      (`.reporte-maqueta`), que solo pinta el documento: encabezado,
+      título, metadatos en una línea (`report-para-input` +
+      `report-periodo-input`), origen/alcance, secciones de texto,
+      ranuras y pie. Nada de controles de edición dentro de la hoja.
+      - **Una sola página visible**: `bloques_paginas` monta TODAS las
+        páginas como bloques `{"type":"report-page-block","index"}` con
+        `style` display flex/none; el callback `gestionar_paginas_
+        reporte` cambia solo los estilos al navegar (los campos no se
+        remontan) y RECONSTRUYE el contenedor
+        (`report-paginas-container.children`) al añadir/quitar/vaciar.
+        **Conclusiones y Acción cierran la ÚLTIMA página CON contenido**
+        (2026-12-07; tanto en la maqueta como en el PDF): una página
+        recién añadida nace TOTALMENTE en blanco y el cierre salta a
+        ella en cuanto recibe una gráfica o texto de continuación. Si
+        ninguna continuación tiene contenido, cierra la página 1 (con
+        una sola página se conserva el flujo de siempre). La regla vive
+        en `components/report.py::indice_pagina_cierre` y coincide con
+        el PDF, que omite las continuaciones vacías.
+      - Las secciones Introducción/Conclusiones/Acción comparten
+        `_seccion_texto`: cabecera con listón corto + acciones
+        ("↺ automático", "✨ Redactar con IA") y un `dcc.Textarea`
+        blanco con borde (`.reporte-seccion-campo`); la pista va FUERA
+        del campo (`.reporte-seccion-pista`) para que no parezca
+        contenido del reporte. La Acción recomendada usa listón GRIS
+        (es el cierre, no un hallazgo).
+      - Cada continuación nace VACÍA (2026-12-05): sin títulos fijos
+      ("Análisis complementario"/"Detalle adicional"). Tiene título
+      OPCIONAL (`report-page-title`) y un texto rotulado
+      **"Continuación"** (`report-page-comment`), que es una
+      continuación del reporte y no una nueva introducción; en el PDF
+      arranca en hoja nueva (`PageBreak`) con su título opcional y su
+      texto. Cada ranura gana un
+      textarea "Lectura clave" (`report-slot-lectura`, con etiqueta
+      propia `reporte-slot-campo-etiqueta` y miniatura a todo el ancho)
+      que edita SOLO la presentación de ESTE reporte (`lecturas` por id
+      de Bóveda; una edición vacía oculta deliberadamente el comentario
+      original) y alimenta las conclusiones automáticas. La línea
+      "Alcance: …"
       (`componer_alcance`) se arma solo con hechos: periodo escrito por
       el usuario (`report-periodo-input`), registros del encabezado,
       intervalos de filas y filtros de las gráficas (no repite la línea
@@ -657,14 +808,18 @@ Regla de capas: la lógica de negocio va en `services/`; los callbacks en
       cuadro aparte tras Conclusiones: el título "Conclusiones" NO
       cambia (los tests lo afirman).
       - La lógica vive en el callback SEPARADO
-        `gestionar_paginas_reporte` (9 Outputs), no en
+        `gestionar_paginas_reporte` (12 Outputs: store, mensaje,
+        conclusiones, `report-paginas-container.children`, label y los
+        4 `disabled` de las flechas/alta/baja, estilos de los
+        `report-page-block`, alcance children/style), no en
         `procesar_accion_reporte`, que conserva su contrato de 9
         valores. `gestionar_reporte` creció con los Outputs de alcance,
         lecturas, controles de página y campos nuevos (allow_duplicate
         en todo lo compartido).
-      - `estilos_ranuras_extra` devuelve `"grid"` (no `"block"`): cada
-        continuación conserva sus dos ranuras lado a lado; los tests y
-        la maqueta lo esperan así.
+      - Al añadir/quitar/vaciar se RECONSTRUYE la hoja con
+        `bloques_paginas` (misma fuente que el render inicial); al
+        navegar con las flechas solo cambian los estilos de los bloques
+        (los campos permanecen montados).
     - **La descarga sigue revalidando la Bóveda** y ahora pasa
       `paginas_extra`, `lecturas`, `alcance` y `accion_recomendada` al
       motor del PDF con los ids ALINEADOS por ranura (los huecos no se
@@ -697,14 +852,18 @@ Regla de capas: la lógica de negocio va en `services/`; los callbacks en
       por reporte"): las gráficas pueden venir de archivos
       distintos; la intro automática los lista.
     - `dcc.Store("report-store")` es **raíz** (app.py), fuera de
-      `#app-container`: sobrevive a la navegación. Esquema v4:
+      `#app-container`: sobrevive a la navegación. Esquema v5:
       `{titulo, resumen, resumen_auto, user_id, archivo, encabezado,
       plantilla, texto_intro, intro_auto, texto_conclusiones,
       conclusiones_auto, preparado_para, periodo, accion_recomendada,
-      total_ranuras, ranuras:[id_boveda|None x6],
-      paginas_extra:[{titulo,texto} x2], lecturas:{id_boveda:texto},
-      items:[...]}` — `items`/`resumen`/`resumen_auto` quedaron congelados
-      para la plantilla 'lista' (herencia). `id` de items = `uuid4().hex`;
+      total_ranuras, ranuras:[id_boveda|None x(total_ranuras)],
+      paginas_extra:[{titulo,texto} x(total_ranuras//2 - 1)],
+      pagina_actual, lecturas:{id_boveda:texto},
+      items:[...]}` — `ranuras` y `paginas_extra` tienen largo
+      DINÁMICO (2 ranuras por página) y `pagina_actual` guarda la
+      página visible (1..N). `items`/`resumen`/`resumen_auto` quedaron
+      congelados para la plantilla 'lista' (herencia). `id` de items =
+      `uuid4().hex`;
       tope `MAX_FIGURAS_REPORTE` (8) aplicado en la normalización.
       El campo `preparado_para` (texto del input "Preparado para") se
       persiste al desenfocar y se incluye en el título del PDF cuando
@@ -743,42 +902,64 @@ Regla de capas: la lógica de negocio va en `services/`; los callbacks en
     - El histograma NO afirma "intervalo con más registros"; los
       cuartiles/atípicos de la caja se calcularon con cuantiles
       `linear` (los de Plotly) y están probados con un caso fijo.
+      (2026-12-08: ambos tipos salieron del catálogo —decisión 27—;
+      sus textos se conservan SOLO para payloads viejos de la Bóveda.)
     - **"✨ Redactar con IA" (prototipo, 2026-11-10; proveedor
-      NVIDIA).** Implementación del prototipo acordado: SOLO
-      introducción + conclusiones, tono ejecutivo formal. Reglas:
-      - El botón vive en la caja de introducción de la
-        maqueta (`report-auto-ia`) y SOLO nace si
+      NVIDIA).** Implementación del prototipo acordado: introducción +
+      conclusiones (2026-11-10) y, desde el 2026-12-07, TAMBIÉN cada
+      PÁGINA DE CONTINUACIÓN; la Acción recomendada NO se redacta con
+      IA. Todo con **voz de director** en primera persona del plural
+      (2026-12-05). Reglas:
+      - El botón de intro/conclusiones vive en la caja de introducción
+        de la maqueta (`report-auto-ia`); el de cada continuación vive
+        en la cabecera de SU página
+        (`{"type":"report-page-ia","index"}`). Los dos SOLO nacen si
         `llm.disponible()` (llave `LLM_NVIDIA_API_KEY` en .env);
         sin llave la vista es idéntica a siempre y los textos por
         REGLAS siguen siendo la vía principal ("↺ automático").
-      - `services/llm.py` NUEVO capa aislada: disponible()
-        (bool de la llave), paquete_de_ranuras() (SOLO hechos ya
-        calculados: título del reporte, descripción, archivo de
-        origen y comentario de cada gráfica asignada — el Excel
-        crudo, PNG ni dataframes NUNCA viajan) y
-        redactar_intro_y_conclusiones() con endpoint compatible con
-        OpenAI (`https://integrate.api.nvidia.com/v1/chat/
+      - `services/llm.py` capa aislada: disponible()
+        (bool de la llave), paquete_de_ranuras() y
+        paquete_de_pagina() (SOLO hechos ya calculados: título del
+        reporte, descripción, archivo de origen y comentario de cada
+        gráfica asignada —o la "Lectura clave" editada—, más
+        destinatario, periodo, número de página y título de la página
+        anterior en las continuaciones; el Excel crudo, PNG ni
+        dataframes NUNCA viajan),
+        redactar_intro_y_conclusiones() y redactar_continuacion() con
+        endpoint compatible con OpenAI
+        (`https://integrate.api.nvidia.com/v1/chat/
         completions`, stdlib urllib, Authorization Bearer; default
         meta/llama-3.1-8b-instruct). El endpoint OpenAI-compatible es
         deliberado: mañana sirve para "pregúntale a tus datos" u
-        otros proveedores sin reescribir la capa.
-      - NUNCA lanza: (intro, conclusiones, error|None) con errores YA
+        otros proveedores sin reescribir la capa. La llamada HTTP
+        comparten `_llamar_llm` (un solo gating de red).
+      - NUNCA lanza: (intro, conclusiones, error|None) y
+        (texto, error|None) con errores YA
         en español de usuario (sin trazas/librerías), timeout
         LLM_TIMEOUT_SEG (30 s), prompt exige formato EXACTO
-        "INTRODUCCION: ...\nCONCLUSIONES: ..." y parseo tolerante
+        "INTRODUCCION: ...\nCONCLUSIONES: ..." (continuación: texto
+        plano, sin etiquetas; `_extraer_texto_pagina` tolera
+        "CONTINUACIÓN:"/"PÁGINA N:") y parseo tolerante
         (_extraer_bloques). El LLM SOLO REDACTA: no calcula cifras.
       - TONO (afinado en vivo el 2026-11-10 con 3 iteraciones sobre
         el endpoint real): v1 formalesco mecánico ("evidenciada por un
         coeficiente de Pearson de 0.989", con nombres de columnas entre
         comillas) → v2 "natural" QUE SE PASÓ DE LISTO (tiraba las
         cifras clave y hasta dirigió al lector: "Jefe, revisé el
-        reporte...") → v3 FINAL "punto medio entre vago y mecánico":
+        reporte...") → v3 "punto medio entre vago y mecánico":
         hallazgo EMPIEZA por el comportamiento (prohibido arrancar con
         "La gráfica muestra N pares" — con esa frase listaba conteos y
         perdía la conclusión), cada hallazgo SIEMPRE con su cifra
         clave tal cual ("van de la mano (0.99)"), cierre práctico del
         bloque, cero jerga ("Pearson"/"dispersión" prohibidas) y cero
-        comillas de columnas. Temperatura 0.6 (0.4 mecánica; 0.7
+        comillas de columnas. → **v4 (2026-12-05): VOZ DE DIRECTOR en
+        primera persona del plural** ("vimos", "encontramos",
+        "recomendamos"), cercana y con carácter, sin frases genéricas
+        de plantilla ("el presente reporte tiene como objetivo…"). Se
+        conservan TODAS las reglas de precisión de v3 (solo cifras del
+        contexto, jamás inventadas) y el paquete viaja también con
+        "Preparado para" y "Periodo" para personalizar el texto.
+        Temperatura 0.6 (0.4 mecánica; 0.7
         ignoraba las reglas de precisión). El MODELO también se
         calibró con pruebas reales del endpoint: Mistral Large 4 y
         DeepSeek no terminan en 2 min (reasoning alto default,
@@ -788,14 +969,26 @@ Regla de capas: la lógica de negocio va en `services/`; los callbacks en
       - El botón ES el permiso (como "↺ automático"): la redacción
         reemplaza las dos cajas Y deja flags `_auto` en False (la
         edición manual subsecuente queda protegida; re-proponer
-        re-activa con "↺ automático").
+        re-activa con "↺ automático"). En las continuaciones el botón
+        reemplaza SOLO el texto de ESA página (no hay flag `_auto`: el
+        texto solo lo escriben el usuario o la IA); Introducción,
+        Conclusiones y Acción recomendada NO se tocan.
+      - Callback propio `redactar_pagina_ia` (callbacks/report.py):
+        Input de patrón `{"type":"report-page-ia","index"}.n_clicks`,
+        States de títulos/comentarios de página + `report-store` +
+        título/destinatario/periodo. Devuelve store, mensaje y los
+        values de `{"type":"report-page-comment","index":ALL}` (SIEMPRE
+        lista, una entrada por textarea montado). Antes de redactar
+        persiste los campos de página en pantalla
+        (`_persistir_campos_pagina`) y revalida las gráficas de SU par
+        con `recargar_ranuras` (monkeypatcheable).
       - Config en config.py (LLM_NVIDIA_API_KEY / LLM_NVIDIA_MODEL /
         LLM_TIMEOUT_SEG) se lee LAZY por atributo de módulo en cada
         llamada: monkeypatch de la suite funciona sin recargar.
       - Gating red bajo pytest (mismo patrón que el auto-save de la
-        Bóveda): redactar_intro_y_conclusiones es no-op con
+        Bóveda): `_llamar_llm` es no-op con
         PYTEST_CURRENT_TEST; los tests calan el flujo con falsos
-        monkeypatcheando services.llm (disponible / redactar...).
+        monkeypatcheando services.llm (disponible / paquete / redactar).
       - Sin llave / sin ranuras asignadas / fallo de red o cuota:
         aviso warning no destructivo en report-message y NADA más
         cambia (no_update). La llave NUNCA sale del servidor.
@@ -881,11 +1074,22 @@ Regla de capas: la lógica de negocio va en `services/`; los callbacks en
     - Eliminar: dos pasos inline que REFRESCA la tarjeta desde
       `tarjetas_boveda(items, pendiente=id)` (nada de placeholders).
 17. **Intervalo de filas (archivos grandes).**
-    - Si el archivo excede `MIN_FILAS_PARA_INTERVALO` (config.py), el
-      analizador muestra `interval-section`: acota el análisis a
-      desde/hasta (1-based inclusivo), validado EN SERVIDOR
-      (enteros, 1 <= desde <= hasta <= total). Lo que manda el
+    - Si el archivo excede `MIN_FILAS_PARA_INTERVALO` (config.py;
+      **2,000** desde 2026-12-08: con 50 salía en archivos normales de
+      999 filas y estorbaba), el analizador muestra `interval-section`:
+      acota el análisis a desde/hasta (1-based inclusivo), validado EN
+      SERVIDOR (enteros, 1 <= desde <= hasta <= total). Lo que manda el
       navegador no se confía.
+    - La sección nace **PLEGADA** dentro de un `html.Details`
+      (`.intervalo-detalle`): el `Summary` dice "✂️ Analizar solo un
+      rango de filas" y, si hay rango aplicado, "Filas 100–500 de
+      2,400" (se abre solo al haber rango). Los ids del contrato
+      (`rango-desde`/`rango-hasta`/`rango-aplicar`/`rango-reset`/
+      `rango-message`) NO cambian: `interval-section.style` sigue
+      siendo el único visor (Outputs de upload/rango/bóveda). El
+      rótulo/despliegue del `Details` se refresca con un callback
+      ESPEJO aparte (`actualizar_encabezado_intervalo`, Input
+      `rango-filas-store`): no agrega Outputs a los contratos 26/28.
     - Aplicarlo afecta a TODO el análisis: se re-analiza el subconjunto
       y se repinta la UI con el MISMO contrato de 24 Outputs que
       process_excel (`aplicar_rango` en callbacks/rango.py).
@@ -1109,34 +1313,199 @@ Regla de capas: la lógica de negocio va en `services/`; los callbacks en
       contrato de 2 por defecto y con `con_estado=True` agrega el bool
       de éxito. Solo éxito reinicia figura/params; controles/filtros no
       se tocan. Los tres botones tienen guard anti-fantasma.
-25. **Páginas del reporte con contenido propio (2026-12-01).** El
-    reporte ejecutivo se arma por PÁGINAS de dos ranuras: la página 1
-    (siempre visible) y hasta dos continuaciones que se añaden/quitan
-    con `report-add-page` / `report-remove-page`. No hay dropdown de
-    cantidad ni store nuevo: `total_ranuras` sigue siendo 2/4/6 y las
-    ranuras ocultas conservan su id (quitar y volver a añadir no borra
-    trabajo). Reglas:
+25. **Páginas del reporte con contenido propio (2026-12-01; navegación
+    página por página: 2026-12-06; cierre en la última CON contenido e
+    IA por página: 2026-12-07).** El reporte ejecutivo se arma por
+    PÁGINAS de dos ranuras. La página 1 (siempre visible) trae
+    encabezado, título, metadatos, Introducción y sus dos ranuras; las
+    continuaciones traen su título OPCIONAL, el texto "Continuación" y
+    su par de ranuras; **Conclusiones y Acción recomendada cierran la
+    ÚLTIMA página CON contenido** (maqueta y PDF). No hay dropdown de
+    cantidad ni store nuevo: `total_ranuras` crece de 2 en 2 (dinámico,
+    sin límite de producto; `MAX_PAGINAS_REPORTE` = 20 es un guard
+    técnico) y `ranuras`/`paginas_extra` tienen largo dinámico. Reglas:
+    - **La barra de edición vive FUERA de la hoja.** `_barra_edicion`
+      (dentro de `#report-panel-ejecutivo`, antes de `.reporte-maqueta`)
+      tiene el paginador `‹ Página N de M ›` (`report-prev-page` /
+      `report-pages-label` / `report-next-page`), "➕ Nueva página"
+      (`report-add-page`), "🗑️ Eliminar página" (`report-remove-page`)
+      y "⚡ Autocompletar"; la hoja blanca (`.reporte-maqueta`) solo
+      reproduce el documento. El id/`style` del panel no cambian (la
+      plantilla 'lista' sigue ocultándolo entero).
+    - **Una sola página visible a la vez**: `bloques_paginas` monta
+      TODAS las páginas como `{"type":"report-page-block","index"}`
+      (`display` flex/none). Las flechas solo cambian los estilos (los
+      campos no se remontan); "➕ Nueva página" añade una página VACÍA al
+      final y salta a ella; "🗑️ Eliminar página" borra la página actual
+      (deshabilitado en la 1; las posteriores recorren un lugar). Añadir/
+      quitar/vaciar RECONSTRUYEN el contenedor
+      (`report-paginas-container.children`).
+    - `_seccion_texto` compone Introducción/Conclusiones/Acción: cabecera
+      con listón corto (rojo; GRIS en Acción, el cierre) + acciones
+      ("↺ automático", "✨ Redactar con IA") y un `dcc.Textarea` blanco
+      con borde (`.reporte-seccion-campo`); la pista va FUERA del campo
+      (`.reporte-seccion-pista`). Alturas: intro 3 filas, conclusiones
+      4, acción 2; `resize: vertical` se conserva.
+    - Metadatos ("Preparado para" / "Periodo") en UNA línea con input
+      subrayado (`.reporte-meta`); se apilan en <=720 px.
     - Los controles y los campos de cada página viven en
-      `gestionar_paginas_reporte` (9 Outputs, `prevent_initial_call`),
+      `gestionar_paginas_reporte` (12 Outputs, `prevent_initial_call`),
       SEPARADO de `gestionar_reporte`, para no romper el contrato de 9
       valores de `procesar_accion_reporte` que blinda la suite.
     - Comparten `report-store`, `report-message`,
-      `report-conclusiones-input`, `report-ranuras-extra.style` y
+      `report-conclusiones-input`, `report-paginas-container.children` y
       `report-alcance` con `gestionar_reporte`: TODO Output compartido
       lleva `allow_duplicate=True` (los de página incluidos) y
       `prevent_initial_call=True`.
-    - Los botones ➕/➖ tienen guard anti-fantasma (`n_clicks=0` ->
-      PreventUpdate) porque la vista se re-renderiza al navegar.
+    - Los botones de alta/baja y las flechas tienen guard anti-fantasma
+      (`n_clicks=0` -> PreventUpdate) porque la vista se re-renderiza al
+      navegar. Las flechas son ICÓNICAS (`title` + `aria-label`), el
+      extremo (1 / última) se deshabilita en gris y "Eliminar página"
+      nace deshabilitado en la página 1.
     - `gestionar_reporte` solo reescribe los campos de página y los
       textos de continuación al VACIAR; en las demás acciones devuelve
       `no_update` para no pisar lo que el usuario está escribiendo.
-    - "Vaciar" restablece rótulo, botones, periodo, acción y los
-      títulos/comentarios de página al estado recién creado (Outputs
-      15-21 de `gestionar_reporte`).
+    - "Vaciar" restablece rótulo, botones, flechas, periodo, acción y
+      los títulos/comentarios de página al estado recién creado
+      (Outputs 15-23 de `gestionar_reporte`) y reconstruye la hoja con
+      una sola página.
     - En el PDF, una continuación sin gráficas NI texto no genera hoja
       en blanco (`_paginas_extra_para_pdf` filtra). `figuras_extra` se
       mantiene en `construir_pdf_dashboard` como una página sin título
-      (compatibilidad con llamadas viejas y tests del motor).
+      (compatibilidad con llamadas viejas y tests del motor) y también
+      va ANTES de Conclusiones.
+    - **El cierre vive en la última página CON contenido
+      (`indice_pagina_cierre`, components/report.py).** Una página
+      recién añadida nace TOTALMENTE en blanco (sin Introducción, sin
+      Conclusiones): el cierre solo aparece en la última página que
+      tenga alguna gráfica asignada o texto de continuación no vacío
+      (el título solo NO cuenta, igual que el PDF). Si ninguna
+      continuación tiene contenido, cierra la página 1. `gestionar_
+      reporte` RECONSTRUYE la hoja cuando una asignación de ranura o
+      "⚡ Autocompletar" cambia la página de cierre; sin eso el cierre
+      se quedaría en la página anterior hasta el próximo cambio.
+    - **"✨ Redactar con IA" en cada continuación (2026-12-07).** Botón
+      `{"type":"report-page-ia","index"}` en la cabecera de la página
+      (solo si `llm.disponible()`); redacta SOLO el texto de ESA página
+      con `llm.paquete_de_pagina` + `llm.redactar_continuacion` (sus
+      gráficas, lectura clave, título del reporte, página anterior,
+      destinatario y periodo). NO toca Introducción, Conclusiones ni
+      Acción recomendada. Sin gráficas en la página / sin llave / fallo
+      de red: warning no destructivo y nada cambia. El callback
+      `redactar_pagina_ia` comparte `report-store`, `report-message` y
+      `report-page-comment.value` (allow_duplicate) y su Output de
+      patrón SIEMPRE devuelve una lista del largo renderizado.
+
+26. **Analizador en CUATRO PESTAÑAS por función (2026-12-07).** La
+    vista crecía en scroll vertical con cada función nueva; se repartió
+    en "Análisis" (entender el archivo), "Gráficas" (ver una variable),
+    "Resumen por" (agrupar y totalizar) y "Calidad" (¿puedo confiar?).
+    Una función por pestaña: no agrupar varias en una.
+    - **Montaje: paneles SIEMPRE montados + `display` flex/none**, el
+      mismo patrón de las páginas del Reporte. NO se usa `dcc.Tabs`
+      (desmontaría contenido y rompería ids/contratos). Los 26 Outputs
+      de `process_excel`/`aplicar_rango`, los 28 de `clear_file`, los 7
+      stores raíz y `navigate` NO cambian. Todos los ids internos
+      (`upload-excel`, `file-info`, `chart-output`, `boveda-save`...)
+      se conservan; las pruebas de compartidos/reporte que los buscan
+      siguen válidas.
+    - La barra `analyzer-tabs-bar` aparece SOLO con archivo (sin
+      archivo la vista es únicamente el cajón de importar). Ahí viven
+      las acciones del archivo: "🔀 Cambiar de tabla" y "🗑️ Nuevo
+      archivo". `file-info.style` es la señal de "hay archivo" (el
+      estado vacío, el duplicado pendiente y el selector multi-hoja lo
+      dejan oculto).
+    - Pestaña de arranque (`components/analyzer_tabs.pestana_inicial`):
+      sin archivo -> "Análisis"; con archivo y gráfica activa ->
+      "Gráficas" (no esconder el trabajo hecho al volver de otra
+      vista); con archivo y sin gráfica -> "Análisis".
+    - `callbacks/tabs.py` es un solo callback (6 Outputs: estilo de la
+      barra, estilos de los 4 paneles y clases de los botones) con
+      `require_session()`, `prevent_initial_call=True` y guard
+      anti-fantasma: al remontarse la vista los botones nacen con
+      `n_clicks=0` y Dash re-dispara; solo se actúa con un clic real
+      (misma familia que `navigate`).
+    - **El contenido nuevo NO toca contratos**: se pinta con callbacks
+      "espejo" que observan `analysis-store` (mismo patrón que los
+      toasts). `#analyzer-suggestions`, `#calidad-panel-contenido` y
+      los controles de "Resumen por" existen SIEMPRE en el layout; los
+      controles de resumen son estáticos (ids siempre presentes, con
+      `suppress_callback_exceptions` desactivado). Al REMONTAR la vista
+      (navegación) los espejo NO se disparan porque el análisis no
+      cambió: sugerencias, calidad y las OPCIONES de resumen se siembran
+      desde `estado.analysis` en el propio layout (si se agrega contenido
+      dependiente del análisis, hay que hacer lo mismo).
+    - **Gráficas sugeridas (híbrido)**: `services/sugerencias_graficas`
+      elige hasta 4 tarjetas por tipo de dato (nunca identificadores ni
+      columnas constantes). La PRIMERA se dibuja SOLA al cargar el
+      archivo (`callbacks/sugerencias.grafica_sugerida`, disparado por
+      `analysis-store`/`file-info` con `current-figure-store` vacío), y
+      las demás cambian la gráfica con un clic. Reutiliza
+      `generate_chart` (mismo motor, filtros y params del reporte) y
+      sincroniza `column-selector.value` y `chart-type-selector.value`.
+      Si ya hay una gráfica activa, el disparo por archivo NO la pisa.
+      Ojo: el `dcc.Graph` vive en el panel oculto al subir; se
+      confía en `config={"responsive": True}` para que Plotly reajuste
+      al mostrar la pestaña (validar visualmente si se toca el CSS).
+    - **Calidad**: `services/calidad_datos.evaluar(dataframe, result)` se
+      ejecuta UNA vez dentro de `ExcelAnalyzer.analyze` y viaja DENTRO
+      del análisis (`result["calidad"]`), así también está al reabrir
+      desde la Bóveda/Compartidos y no se recalcula al navegar. Un
+      análisis viejo sin ese bloque degrada con `desde_analisis` (solo
+      completitud/duplicados/vacías/plantilla). La pestaña SEÑALA, no
+      edita; nunca lanza (cada chequeo se omite si falla).
+    - **Resumen por**: `services/resumen_por.agregar(df, dimensión,
+      medida, suma/promedio/conteo)` (medida especial
+      `__conteo__` = número de registros; vacíos agrupados en
+      «(sin dato)»; tope 15 filas) + `figura_resumen` (barras con el
+      estilo de marca). Al cambiar el análisis se limpian controles y
+      resultado (un resumen del archivo previo no debe quedar visible).
+      "💾 Guardar en Bóveda" es de DOS pasos y reutiliza
+      `callbacks.boveda._guardar_grafica_puro` (mismo PNG, payload y
+      validaciones), para que el ranking pueda entrar al reporte.
+      `resumen-figura-store` es LOCAL al panel (no es un store raíz):
+      al salir de la vista y volver, el resultado se recalcula.
+27. **Catálogo de gráficas de empresa + barra de pestañas fija +
+    intervalo plegable (2026-12-08).** Cierre de la revisión de producto
+    del analizador: las gráficas que el usuario "no sabía explicar"
+    (histograma y caja) salieron y entraron las de uso diario.
+    - **Catálogo (`ChartGenerator.CHART_TYPES`)**: bar, line, pie,
+      **donut** (anillo), **combo** (barras + línea con eje Y
+      secundario), **funnel** (embudo por conteos de categoría),
+      **waterfall** (cascada por conteos), scatter y **bubbles**
+      (dispersión con tamaño). RETIRADOS `histogram` y `box`: la UI
+      ya no los ofrece y `generate()` los rechaza. `report_summary`
+      conserva sus textos SOLO para payloads viejos de la Bóveda
+      (un reporte antiguo debe seguir abriendo); `TIPOS_SOPORTADOS`
+      refleja el catálogo vigente y hay un test de paridad.
+    - **Por tipo de columna** (`get_available_charts`): numérica ->
+      bar, line, combo, scatter, bubbles; categórica -> bar, pie,
+      donut, funnel, waterfall; fecha -> line, bar; booleana -> bar,
+      pie, donut, funnel.
+    - **Semántica**: combo y bubbles exigen la "Segunda columna"
+      (States `secondary-column-selector`); bubbles además
+      `size-column-selector` ("Tamaño de la burbuja"). Sin la columna
+      requerida lanzan `ValueError` con mensaje de usuario. Funnel y
+      waterfall usan conteos por categoría con tope de 15 + "Otros"
+      (`_top_conteos`), NO admiten columnas numéricas como etapa.
+    - **Contrato de `generate_chart`**: el 6º State/parámetro
+      posicional pasó de `nbins-slider` a `size-column-selector`
+      (`size_column`); se quitó el control `nbins-group`. Los params
+      del reporte guardan `"tamano"` (solo burbujas) y dejan
+      `"nbins": None` por compatibilidad de esquema. Los States de
+      filtros/rango siguen AL FINAL.
+    - **Sugerencias**: la numérica principal propone LÍNEA (evolución);
+      se quitó "Atípicos" (caja); con 2 numéricas propone dispersión y
+      con 3, burbujas (`tamano` en la sugerencia).
+    - **Barra de pestañas FIJA a cualquier ancho**: se eliminó la
+      regla `@media (max-width: 720px) { .analyzer-tabs-bar {
+      position: static } }` — con el escalado de Windows el área útil
+      cae por debajo de 720 px y la barra dejaba de ser sticky (causa
+      reportada: "desaparece al bajar"). Fondo blanco opaco para que
+      el contenido no se transparente al pasar por debajo. NO volver a
+      desactivar el sticky en media queries.
+    - **Intervalo**: umbral 2,000 filas + sección plegable (ver
+      decisión 17).
 
 ## Trampas conocidas
 
@@ -1151,10 +1520,34 @@ Regla de capas: la lógica de negocio va en `services/`; los callbacks en
   usuario reporta pérdida de estado en dev, primero descartar que
   hubiera hot-reload en medio. En producción/exe no aplica.
 - Estado de referencia de la suite al actualizar este archivo:
-  **612 passed, 29 warnings** (actualizado el 2026-12-01: páginas del
-  reporte con título/comentario, lectura clave, alcance y acción
-  recomendada; antes 588 passed con autocompletar reporte y
-  "Guardar y crear otra").
+  **687 passed, 34 warnings** (actualizado el 2026-12-08: catálogo de
+  gráficas de empresa —anillo, combinada, embudo, cascada y burbujas;
+  fuera histograma y caja—, intervalo de filas en 2,000 + plegable y
+  barra de pestañas fija a cualquier ancho; antes 672 con el analizador
+  en 4 pestañas — Análisis/Gráficas/Resumen por/Calidad —, gráficas
+  sugeridas con auto-dibujo, informe de calidad dentro del análisis y
+  "Resumen por" con guardado en Bóveda; antes 638 con el cierre en la
+  última página CON contenido + "✨ Redactar con IA" por página de
+  continuación; antes 626 con la navegación página por página —
+  paginador ‹ Página N de M ›, "Nueva página"/"Eliminar página", una
+  sola página visible y Conclusiones/Acción al cierre; antes 622 con
+  páginas de continuación vacías + "Continuación" + voz de director en
+  la IA; antes 617 con el fix del Output de patrón que devolvía
+  `no_update` suelto en `gestionar_reporte` — la vista Reportes "no
+  respondía" —, antes 616 con el stepper de páginas fuera de la hoja y
+  las secciones de texto con campo blanco/pista externa, y 588 antes de
+  las páginas).
+  - El 2026-12-08 se sumaron pruebas de anillo/combinada/embudo/
+    cascada/burbujas y de la retirada de histograma/caja en
+    `test_chart_generator.py` y `test_report_summary.py`, de las
+    sugerencias nuevas en `test_sugerencias.py` y del umbral 2,000 +
+    plegado en `test_analyzer_tabs.py`.
+  - El 2026-12-07 se sumaron `tests/test_analyzer_tabs.py` (regla de
+    pestañas, paneles montados y guards), `test_sugerencias.py`
+    (selección por tipo, tarjetas y callback espejo), `test_calidad_
+    datos.py` (hallazgos, degradación y bloque en analyze) y
+    `test_resumen_por.py` (agregaciones, tope, figura, generación y
+    guardado en Bóveda reutilizando el helper de boveda.py).
   - El test `test_todas_las_acciones_de_la_vista_devuelven_9_valores` blinda
     el contrato posicional; si una rama devuelve menos, el `*_` de los tests
     de la rama lo tragaba — el fail solo aparecía en runtime.
@@ -1163,7 +1556,17 @@ Regla de capas: la lógica de negocio va en `services/`; los callbacks en
     páginas (`anadir_pagina`, `quitar_pagina`, `titulo_y_comentario`,
     `lectura_clave`, `periodo_alcance`, `accion_recomendada`,
     `paginas_extra_arrancan_en_hoja_nueva`) y el "Vaciar" con los
-    controles nuevos.
+    controles nuevos. El 2026-12-06 se sumaron los de la navegación
+    página por página (`total_ranuras` dinámico, `estilos_paginas`,
+    `anadir_pagina`, `quitar_pagina_actual`, `flechas_cambian_la_pagina`,
+    `tope_tecnico`, cierre de Conclusiones/Acción en la última página y
+    el orden del PDF). El 2026-12-07 se sumaron los del cierre en la
+    última página CON contenido (`el_cierre_va_a_la_ultima_pagina_con_
+    contenido`, `asignar_la_primera_grafica_mueve_el_cierre_a_la_pagina`)
+    y los de la IA por página (`paquete_de_pagina`, `prompt_continuacion`,
+    `boton_ia_de_continuacion_solo_con_llave`,
+    `ia_redacta_el_texto_de_una_pagina_de_continuacion`,
+    `ia_continuacion_sin_graficas_avisa`, fallo de red y guard sin clic).
   - Fase 2: `_ver_compartido` ramifica por tipo; el panel de ARCHIVO
     recorta a `FILAS_VISTA_PREVIA` (20) EN SERVIDOR y usa
     `deserializar_archivo_compartido` (nunca manda el archivo completo
@@ -1209,16 +1612,33 @@ Regla de capas: la lógica de negocio va en `services/`; los callbacks en
   `dash/_validate.py` al registrar el callback). `process_excel`,
   `aplicar_rango`, `generate_chart`, `navigate`, `seleccionar_hoja`,
   `abrir_archivo_compartido`, `abrir_boveda_item`, los callbacks de la
-  Bóveda y los del reporte (`gestionar_reporte` con `report-message`
+  Bóveda, los del reporte (`gestionar_reporte` con `report-message`
   y las ranuras; `descargar_reporte_callback` con `download-pdf.data`)
-  comparten salidas (los 7 stores del analizador,
-  `chart-output.figure/style`, `chart-placeholder.style`,
-  `app-container`, `interval-section.style`) y por eso lo declaran.
+  y los de las pestañas del analizador (2026-12-07:
+  `actualizar_controles_resumen`, `generar_resumen` y
+  `guardar_resumen_boveda` sobre `resumen-tabla.children`,
+  `resumen-grafica.figure/style`, `resumen-guardar.style` y
+  `resumen-figura-store.data`; `grafica_sugerida` sobre
+  `chart-output`/`chart-message`/stores) comparten salidas (los 7
+  stores del analizador, `chart-output.figure/style`,
+  `chart-placeholder.style`, `app-container`, `interval-section.style`)
+  y por eso lo declaran.
   Los Outputs PATTERNED también lo admiten:
   `Output({"type":"report-slot","index":ALL}, "value",
   allow_duplicate=True)` es válido. No quitar
   `prevent_initial_call` sin quitar también el `allow_duplicate` (o al
   revés): la app no arranca.
+- **Un Output de PATRÓN (`index=ALL`) debe devolver SIEMPRE lista o
+  tuple**, con una entrada por componente renderizado, aunque sea
+  `[no_update] * N`. Un `no_update` suelto hace que Dash responda 500
+  y TODA la respuesta se pierde (bug 2026-12-05 en `gestionar_reporte`:
+  asignar ranura, "⚡ Autocompletar", "↺ automático", IA y los textos
+  "no respondían" y las miniaturas seguían en "Sin gráfica"). La suite
+  no lo detectaba porque invoca los callbacks DIRECTOS, sin la
+  validación de `_prepare_response`. Lo blinda
+  `tests/test_report_ui.py::test_las_salidas_de_patron_son_listas_en_todas_las_acciones`
+  (posiciones 6, 8, 9, 11, 14, 20 y 21 del callback). Si agregas un
+  Output de patrón nuevo, súmalo a esa tupla.
 - **Repintado en caliente de las ranuras (2026-11-06):** la miniatura
   y el aviso de cada ranura son IDS DE PATRÓN (`report-slot-mini` /
   `report-slot-aviso`, salidas `children` con `allow_duplicate`):

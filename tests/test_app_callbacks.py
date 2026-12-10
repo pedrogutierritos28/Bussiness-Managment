@@ -182,7 +182,7 @@ def test_generate_chart_end_to_end(sample_dataframe):
     dataframe_json, analysis = upload_result[EXCEL_DATA], upload_result[ANALYSIS]
 
     figure, message, store_values, placeholder_style, chart_style, params = appmod.generate_chart(
-        1, "Ventas", "bar", None, None, 25,
+        1, "Ventas", "bar", None, None, None,
         dataframe_json, analysis
     )
 
@@ -201,7 +201,7 @@ def test_generate_chart_end_to_end(sample_dataframe):
 
 def test_generate_chart_without_file_shows_warning():
     figure, message, store_values, placeholder_style, chart_style, params = appmod.generate_chart(
-        1, "Ventas", "bar", None, None, 25,
+        1, "Ventas", "bar", None, None, None,
         None, None
     )
 
@@ -219,7 +219,7 @@ def test_generate_chart_line_over_date_restores_datetime(sample_dataframe):
     dataframe_json, analysis = upload_result[EXCEL_DATA], upload_result[ANALYSIS]
 
     figure, message, store_values, placeholder_style, chart_style, params = appmod.generate_chart(
-        1, "Fecha", "line", None, "D", 25,
+        1, "Fecha", "line", None, "D", None,
         dataframe_json, analysis
     )
 
@@ -237,7 +237,7 @@ def test_generate_chart_guarda_el_intervalo_de_filas_en_params(
     dataframe_json, analysis = upload_result[EXCEL_DATA], upload_result[ANALYSIS]
 
     *_, params = appmod.generate_chart(
-        1, "Ventas", "bar", None, None, 25,
+        1, "Ventas", "bar", None, None, None,
         dataframe_json, analysis,
         "ventas.xlsx", None, None, None, None,
         {"desde": 1, "hasta": 500, "filas": 1240, "usuario": "u-1"},
@@ -252,7 +252,7 @@ def test_generate_chart_sin_intervalo_no_inventa_rango(sample_dataframe):
     dataframe_json, analysis = upload_result[EXCEL_DATA], upload_result[ANALYSIS]
 
     *_, params = appmod.generate_chart(
-        1, "Ventas", "bar", None, None, 25,
+        1, "Ventas", "bar", None, None, None,
         dataframe_json, analysis, "ventas.xlsx",
     )
 
@@ -336,12 +336,15 @@ def test_chart_placeholder_hidden_after_successful_generation(sample_dataframe):
     dataframe_json, analysis = upload_result[EXCEL_DATA], upload_result[ANALYSIS]
 
     _, _, store_values, placeholder_style, chart_style, params = appmod.generate_chart(
-        1, "Ventas", "histogram", None, None, 25,
+        1, "Ventas", "bar", None, None, None,
         dataframe_json, analysis
     )
 
     assert store_values is not None
-    assert params["nbins"] == 25
+    # Los tipos retirados (histograma/caja) ya no viajan: el payload
+    # conserva "nbins" vacío por compatibilidad de esquema.
+    assert params["nbins"] is None
+    assert params["tamano"] is None
     assert placeholder_style.get("display") == "none"
     assert chart_style.get("display") != "none"
 

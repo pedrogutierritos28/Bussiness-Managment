@@ -1,8 +1,8 @@
 """
 Callbacks de los controles del generador de gráficas: lista de tipos de
 gráfica compatibles con la columna seleccionada y visibilidad de los
-controles avanzados (segunda columna, periodo, bins). También por el
-selectivo de datos (filtros v1): opciones del filtro de columna y de
+controles avanzados (segunda columna, periodo, tamaño de burbuja). También
+por el selector de datos (filtros v1): opciones del filtro de columna y de
 valor.
 
 Filtros (Fase 2): UN filtro a la vez — columna con valor concreto O
@@ -100,7 +100,7 @@ def update_chart_types(
     Output("advanced-controls", "style"),
     Output("secondary-column-group", "style"),
     Output("period-group", "style"),
-    Output("nbins-group", "style"),
+    Output("size-column-group", "style"),
 
     Input("chart-type-selector", "value"),
 
@@ -132,13 +132,14 @@ def update_advanced_controls(chart_type, selected_column, analysis):
                 column_type = column["type"]
                 break
 
-    # Dispersión: mostrar selector de segunda columna
-    if chart_type == "scatter":
+    # Dispersión y combinada: mostrar selector de segunda columna.
+    # Burbujas: además, el tamaño.
+    if chart_type in ("scatter", "combo", "bubbles"):
         return (
             shown,
             shown,
             hidden,
-            hidden
+            shown if chart_type == "bubbles" else hidden,
         )
 
     # Línea sobre fecha: mostrar selector de periodo
@@ -150,16 +151,8 @@ def update_advanced_controls(chart_type, selected_column, analysis):
             hidden
         )
 
-    # Histograma: mostrar control de bins
-    if chart_type == "histogram":
-        return (
-            shown,
-            hidden,
-            hidden,
-            shown
-        )
-
-    # Cualquier otro caso (bar, line sin fecha, pie, box): ocultar
+    # Cualquier otro caso (bar, line sin fecha, pie, donut, funnel,
+    # waterfall): ocultar
     return empty
 
 
@@ -228,6 +221,10 @@ def enable_generate_button(chart_type):
         "secondary-column-selector",
         "options"
     ),
+    Output(
+        "size-column-selector",
+        "options"
+    ),
 
     Input(
         "column-selector",
@@ -246,16 +243,20 @@ def update_secondary_column_options(selected_column, analysis):
         or analysis is None
     ):
 
-        return []
+        return [], []
 
     # Filtrar columnas numéricas excluyendo la primaria
     column_info = analysis.get("column_info") or []
 
-    return [
+    opciones = [
         {"label": str(column["name"]), "value": str(column["name"])}
         for column in column_info
         if column["type"] == "numeric" and column["name"] != selected_column
     ]
+
+    # El tamaño de la burbuja puede ser cualquiera de esas numéricas
+    # (puede repetir la segunda columna, aunque no aporte nada).
+    return opciones, opciones
 
 
 # ============================================================

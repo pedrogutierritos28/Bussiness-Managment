@@ -93,7 +93,12 @@ PNG_PIXELES_MAX = 8_000_000
 # "Intervalo de filas" para que el usuario elija desde/hasta qué fila
 # analizar. El análisis completo sigue siendo el default; este es solo
 # el umbral del aviso/entrada.
-MIN_FILAS_PARA_INTERVALO = int(os.getenv("MIN_FILAS_PARA_INTERVALO", "50"))
+#
+# 2026-12-08: subió de 50 a 2,000. Con 50 el control salía en archivos
+# normales (p. ej. 999 filas) y estorbaba al final de la pestaña
+# "Análisis"; ahora solo aparece en archivos de verdad grandes, y además
+# nace PLEGADO (components/analyzer.py). Decisión de producto: A + B.
+MIN_FILAS_PARA_INTERVALO = int(os.getenv("MIN_FILAS_PARA_INTERVALO", "2000"))
 
 # ============================================================
 # BÓVEDA

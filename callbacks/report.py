@@ -46,12 +46,15 @@ from components.report import (
     PLANTILLAS,
     componer_alcance,
     construir_lista_reporte,
-    estilos_ranuras_extra,
+    estilos_paginas,
+    indice_pagina_cierre,
     lectura_para_ranura,
     miniatura_y_aviso,
     normalizar_reporte,
+    paginas_de,
     ranuras_visibles,
 )
+from components.reportes import bloques_paginas
 from core.helpers import user_facing_error
 from core.security import require_session
 from services import boveda
@@ -62,8 +65,9 @@ from services.report_pdf import construir_pdf
 from services.report_summary import componer_resumen, introduccion_automatica
 from services.reporte_plantillas import (
     CANTIDADES_RANURAS,
-    construir_pdf_dashboard,
+    MAX_PAGINAS_REPORTE,
     RANURAS_EJECUTIVO,
+    construir_pdf_dashboard,
 )
 
 
@@ -356,16 +360,15 @@ def _asignar_ranura(estado, indice, nuevo_id, items_ranuras):
     """
     Asigna (o limpia) la ranura `indice` con el id de Bóveda recibido.
 
-    Valida EN SERVIDOR: la ranura debe estar DENTRO del conteo visible
-    (`total_ranuras`; las ocultas no se asignan desde la UI), la
+    Valida EN SERVIDOR: la ranura debe estar DENTRO del total vigente
+    (`total_ranuras`, 2 por página), la
     gráfica debe EXISTIR en la Bóveda del dueño (`items_ranuras` llega
     revalidado por recargar_ranuras, alineado con los ids PROPUESTOS:
     la ranura en edición ya aplicada) y NO estar ya asignada en otra
-    ranura VISIBLE (el PDF mostraría la misma gráfica dos veces; una
-    asignación oculta —de un conteo anterior— no molesta). Los textos
+    ranura (el PDF mostraría la misma gráfica dos veces). Los textos
     automáticos SOLO se re-proponen si siguen en modo automático (una
     edición manual del usuario no se pisa) y SOLO cuentan las
-    gráficas visibles.
+    gráficas asignadas.
     """
 
     try:
@@ -427,8 +430,8 @@ def _asignar_ranura(estado, indice, nuevo_id, items_ranuras):
         estado["ranuras"][indice] = None
         mensaje = _exito(f"Ranura {indice + 1} vaciada.")
 
-    # Los textos por REGLAS cuentan SOLO las gráficas visibles (una
-    # asignación oculta de un conteo anterior no entra en los textos).
+    # Los textos por REGLAS cuentan SOLO las gráficas asignadas dentro
+    # del total vigente.
     visibles = [
         item
         for posicion, item in enumerate(items_ranuras or [])
@@ -471,11 +474,11 @@ def _asignar_ranura(estado, indice, nuevo_id, items_ranuras):
 
 def _autocompletar(estado, items_recientes):
     """
-    Rellena las ranuras VISIBLES con las gráficas más recientes de la
+    Rellena las ranuras del reporte con las gráficas más recientes de la
     Bóveda (el servicio ya las ordena por fecha descendente).
 
-    - Respeta `total_ranuras`; las ocultas conservan sus asignaciones.
-    - Si faltan gráficas, deja vacías las ranuras restantes.
+    - Respeta `total_ranuras`; si faltan gráficas, deja vacías las
+      ranuras restantes.
     - Regenera intro/conclusiones SOLO si siguen en modo automático.
     - Título, destinatario y nombre del PDF no se tocan.
     """
@@ -665,6 +668,10 @@ def _redactar_con_ia(estado, items_ranuras):
     `_auto` en False: la edición manual posterior queda protegida y
     los botones por reglas ya no la pisan sin pedirla.
 
+    El paquete incluye además el destinatario ("Preparado para") y el
+    periodo que el usuario escribió en la maqueta: la IA redacta con
+    voz de director sin exponer datos crudos.
+
     Sin llave / sin gráficas / fallo de red o cuota: aviso no
     destructivo en report-message y NADA más cambia.
 
@@ -690,7 +697,12 @@ def _redactar_con_ia(estado, items_ranuras):
             "La redacción con IA no está configurada en este equipo."
         ))
 
-    paquete = llm.paquete_de_ranuras(items_ranuras, estado["titulo"])
+    paquete = llm.paquete_de_ranuras(
+        items_ranuras,
+        estado["titulo"],
+        estado.get("preparado_para", ""),
+        estado.get("periodo", ""),
+    )
 
     if paquete is None:
         return _salida_no_tocada(_aviso(
@@ -753,7 +765,18 @@ def _salidas_ranuras(previas, nuevas, estado, items_ranuras, total):
 
     minis_out, avisos_out = _repintar_ranuras_out(estado, items_ranuras, total)
 
-    return nuevas, minis_out, avisos_out
+    # El patrón exige UNA entrada por componente montado (`total`). Al
+    # vaciar, el estado resultante tiene menos ranuras que el render
+    # anterior: se rellena con None (las sobrantes desaparecen con la
+    # hoja reconstruida en la misma respuesta).
+    salida = list(nuevas)
+
+    if len(salida) < total:
+        salida += [None] * (total - len(salida))
+    else:
+        salida = salida[:total]
+
+    return salida, minis_out, avisos_out
 
 
 def _repintar_ranuras_out(estado, items_ranuras, total):
@@ -789,8 +812,7 @@ def _repintar_ranuras_out(estado, items_ranuras, total):
         )
 
     # Relleno defensivo: los componentes de patrón renderizados mandan
-    # exactamente `total` targets; el estado normalizado paddea a
-    # RANURAS_TOPE (deben coincidir).
+    # exactamente `total` targets (deben coincidir).
     while len(minis_out) < total:
         minis_out.append(no_update)
         avisos_out.append(no_update)
@@ -912,11 +934,11 @@ def procesar_accion_reporte(
     if accion == "report-plantilla":
         return _cambiar_plantilla(estado, valor)
 
-    # --- Cantidad de ranuras (2/4/6, 2026-11-10) ---
-    # Desde el 2026-12-01 la UI ya no usa el dropdown: los botones
-    # ➕/➖ de pages gestionan el conteo en `gestionar_paginas_reporte`.
-    # Se conserva esta rama pura (contrato de 9 valores y tests) como
-    # vía interna equivalente.
+    # --- Cantidad de ranuras (rama interna heredada) ---
+    # La UI ya no usa un dropdown ni un stepper de cantidad: el paginador
+    # (➕ Nueva página / flechas) gestiona el conteo en
+    # `gestionar_paginas_reporte`. Se conserva esta rama pura (contrato
+    # de 9 valores y tests) como vía interna equivalente.
     if accion == "report-ranuras-cantidad":
         if valor is None:
             raise PreventUpdate
@@ -931,9 +953,11 @@ def procesar_accion_reporte(
 
         estado["total_ranuras"] = cantidad
 
-        # Las asignaciones NO se tocan: las ranuras que quedan fuera
-        # del nuevo conteo se ocultan conservando su id en el store, y
-        # el PDF solo toma las visibles (ranuras_visibles).
+        # El modelo dinámico (2026-12-06) exige que `ranuras` y
+        # `paginas_extra` tengan EXACTAMENTE el largo del total: crecer
+        # rellena con None y encoger recorta (las páginas se eliminan de
+        # verdad, ya no hay "asignaciones ocultas").
+        estado = normalizar_reporte(estado, user_id)
         return (estado,
                 _exito(
                     f"El reporte muestra {cantidad} gráficas "
@@ -1004,9 +1028,8 @@ def procesar_accion_reporte(
     Output({"type": "report-slot-aviso", "index": ALL}, "children",
            allow_duplicate=True),
     Output("report-nombre-input", "value"),  # undécimo (AL FINAL)
-    Output({"type": "report-ranuras-extra", "index": ALL}, "style",
-           allow_duplicate=True),
-    # duodécimo: estilo de los bloques extra de ranuras (AL FINAL)
+    Output("report-paginas-container", "children", allow_duplicate=True),
+    # duodécimo: bloque de páginas (solo se reconstruye al VACIAR)
     Output("report-alcance", "children", allow_duplicate=True),
     Output("report-alcance", "style", allow_duplicate=True),
     Output({"type": "report-slot-lectura", "index": ALL}, "value",
@@ -1016,6 +1039,8 @@ def procesar_accion_reporte(
     Output("report-pages-label", "children", allow_duplicate=True),
     Output("report-add-page", "disabled", allow_duplicate=True),
     Output("report-remove-page", "disabled", allow_duplicate=True),
+    Output("report-prev-page", "disabled", allow_duplicate=True),
+    Output("report-next-page", "disabled", allow_duplicate=True),
     Output("report-periodo-input", "value", allow_duplicate=True),
     Output("report-accion-input", "value", allow_duplicate=True),
     Output({"type": "report-page-title", "index": ALL}, "value",
@@ -1089,6 +1114,7 @@ def gestionar_reporte(
     # store viejo, asignar a una ranura vacía fallaba siempre (bug
     # corregido el 2026-11-06).
     items_ranuras = None
+    graficas_hoja = None
 
     if accion == "report-autofill":
         # Una sola consulta: ya viene ordenada (recientes primero) y
@@ -1138,6 +1164,7 @@ def gestionar_reporte(
     if accion == "report-autofill":
         # La lista de recientes alimentó la acción; el repintado exige
         # items ALINEADOS con cada ranura final, incluidas las ocultas.
+        graficas_hoja = items_ranuras
         items_ranuras = _alinear_items_ranuras(
             estado["ranuras"], items_ranuras
         )
@@ -1179,27 +1206,74 @@ def gestionar_reporte(
         alcance_texto = componer_alcance(estado, items_alcance)
         alcance_estilo = _estilo_alcance(alcance_texto)
 
-    # Los controles de página y los campos de continuación solo se
-    # reescriben al VACIAR: en el resto de acciones el usuario puede
-    # estar escribiendo en ellos y no se le pisan.
-    paginas_out = [no_update] * 3
+    # Los controles de página, los campos de continuación y la HOJA
+    # solo se reescriben al VACIAR: en el resto de acciones el usuario
+    # puede estar escribiendo en ellos y no se le pisan.
+    paginas_out = [no_update] * 5
     periodo_out = accion_out = no_update
-    titulos_paginas_out = comentarios_paginas_out = no_update
+    children_out = no_update
+
+    # Los Output de PATRÓN (index=ALL) exigen SIEMPRE lista/tuple, una
+    # entrada por componente renderizado: un `no_update` suelto hace
+    # que Dash responda 500 y TODA la acción se pierda (bug 2026-12-05:
+    # asignar ranura, Autocompletar y "↺ automático" "no respondían").
+    # El largo de las salidas de patrón lo manda el RENDER anterior (los
+    # componentes que Dash tiene montados), no el estado resultante:
+    # "Vaciar" reduce las páginas y la hoja se reconstruye en la misma
+    # respuesta. Los slots renderizados son `values_ranuras`; de ahí
+    # salen las páginas y las continuaciones que existen AHORA.
+    total_renderizado = len(values_ranuras or [])
+    paginas_renderizadas = (
+        max(1, total_renderizado // RANURAS_EJECUTIVO)
+        if total_renderizado
+        else paginas_de(estado_vigente)
+    )
+    largo_paginas = max(0, paginas_renderizadas - 1)
+    titulos_paginas_out = [no_update] * largo_paginas
+    comentarios_paginas_out = [no_update] * largo_paginas
 
     if accion == "clear-report":
-        paginas_out = [
-            _rotulo_paginas(estado),
-            estado["total_ranuras"] >= max(CANTIDADES_RANURAS),
-            estado["total_ranuras"] <= RANURAS_EJECUTIVO,
-        ]
+        paginas_out = list(_controles_paginas(estado))
         periodo_out = estado["periodo"]
         accion_out = estado["accion_recomendada"]
+
+        # La hoja vuelve a su única página inicial (misma fuente que el
+        # render estático). Los dropdowns de ranura traen las opciones
+        # de la Bóveda, igual que al entrar a la vista.
+        children_out = bloques_paginas(
+            estado, listar_graficas_recientes(user_id)
+        )
+
         titulos_paginas_out = [
             pagina["titulo"] for pagina in estado["paginas_extra"]
         ]
         comentarios_paginas_out = [
             pagina["texto"] for pagina in estado["paginas_extra"]
         ]
+
+        # El render viejo puede tener MÁS continuaciones que el nuevo:
+        # el patrón exige una entrada por componente montado.
+        titulos_paginas_out += [no_update] * (
+            largo_paginas - len(titulos_paginas_out)
+        )
+        comentarios_paginas_out += [no_update] * (
+            largo_paginas - len(comentarios_paginas_out)
+        )
+
+    elif (
+        accion == "report-autofill"
+        or (isinstance(accion, dict) and accion.get("type") == "report-slot")
+    ) and (
+        indice_pagina_cierre(estado) != indice_pagina_cierre(estado_vigente)
+    ):
+        # Conclusiones/Acción viven en la última página CON contenido
+        # (2026-12-07): al asignar la primera gráfica (o el primer
+        # texto) de una página nueva, el cierre CAMBIA de página. Sin
+        # reconstruir la hoja se quedaría en la anterior hasta el
+        # próximo cambio de página.
+        children_out = bloques_paginas(
+            estado, graficas_hoja or listar_graficas_recientes(user_id)
+        )
 
     return (
         estado,
@@ -1213,11 +1287,9 @@ def gestionar_reporte(
         minis_out,
         avisos_out,
         nombre_salida,    # undécimo: report-nombre-input.value
-        # duodécimo: estilo de los dos bloques extra de ranuras (patrón
-        # ALL = 2 bloques), calculado del estado RESULTANTE (con un
-        # cambio de cantidad el display ya cambia en la misma
-        # respuesta).
-        estilos_ranuras_extra(estado["total_ranuras"]),
+        # duodécimo: la HOJA completa (solo se reconstruye al VACIAR;
+        # añadir/quitar/navegar páginas lo hace gestionar_paginas).
+        children_out,
         alcance_texto,
         alcance_estilo,
         lecturas_out,
@@ -1233,38 +1305,144 @@ def gestionar_reporte(
 # CALLBACK: PÁGINAS, LECTURAS CLAVE Y ALCANCE
 # ============================================================
 
-def _cambiar_total_paginas(estado, delta):
-    """Añade/quita una página (2 ranuras) sin tocar su contenido."""
+def _agregar_pagina(estado):
+    """Añade una página VACÍA al final y salta a ella."""
 
-    nuevo = estado["total_ranuras"] + int(delta)
+    paginas = paginas_de(estado)
 
-    if nuevo not in CANTIDADES_RANURAS:
+    if paginas >= MAX_PAGINAS_REPORTE:
         raise PreventUpdate
 
-    estado["total_ranuras"] = nuevo
+    estado["total_ranuras"] += RANURAS_EJECUTIVO
+    estado["ranuras"].extend([None] * RANURAS_EJECUTIVO)
+    estado["paginas_extra"].append({"titulo": "", "texto": ""})
+    estado["pagina_actual"] = paginas + 1
+
+    return estado
+
+
+def _quitar_pagina_actual(estado):
+    """Elimina la página VISIBLE (>=2) y recorre las posteriores.
+
+    La página 1 no se puede borrar (es el documento base). Al quitar
+    una página intermedia, las siguientes suben un lugar conservando
+    sus gráficas y textos.
+    """
+
+    paginas = paginas_de(estado)
+    actual = int(estado.get("pagina_actual") or 1)
+
+    if paginas <= 1 or actual <= 1:
+        raise PreventUpdate
+
+    inicio = (actual - 1) * RANURAS_EJECUTIVO
+    del estado["ranuras"][inicio:inicio + RANURAS_EJECUTIVO]
+    del estado["paginas_extra"][actual - 2]
+    estado["total_ranuras"] -= RANURAS_EJECUTIVO
+    estado["pagina_actual"] = min(actual, paginas - 1)
 
     return estado
 
 
 def _rotulo_paginas(estado):
-    cantidad = estado["total_ranuras"] // RANURAS_EJECUTIVO
+    """Contador del paginador: "Página 1 de 4"."""
 
-    return f"{cantidad} {'página' if cantidad == 1 else 'páginas'} del reporte"
+    return (
+        f"Página {int(estado.get('pagina_actual') or 1)} "
+        f"de {paginas_de(estado)}"
+    )
+
+
+def _controles_paginas(estado):
+    """(label, add_disabled, remove_disabled, prev_disabled, next_disabled)."""
+
+    paginas = paginas_de(estado)
+    actual = int(estado.get("pagina_actual") or 1)
+
+    return (
+        _rotulo_paginas(estado),
+        paginas >= MAX_PAGINAS_REPORTE,
+        actual <= 1,
+        actual <= 1,
+        actual >= paginas,
+    )
+
+
+def _persistir_campos_pagina(
+    estado,
+    titulo,
+    preparado,
+    intro,
+    conclusiones,
+    titulos_pagina,
+    comentarios_pagina,
+    lecturas,
+    periodo,
+    accion_texto,
+):
+    """
+    Guarda lo que está en pantalla antes de reconstruir la hoja.
+
+    Al añadir/eliminar una página se remontan los bloques: leer los
+    campos como State evita perder texto que aún no se había
+    desenfocado.
+    """
+
+    if titulo is not None:
+        estado["titulo"] = str(titulo).strip()
+
+    if preparado is not None:
+        estado["preparado_para"] = str(preparado).strip()
+
+    if intro is not None:
+        estado["texto_intro"] = str(intro)
+
+    if conclusiones is not None:
+        estado["texto_conclusiones"] = str(conclusiones)
+
+    if periodo is not None:
+        estado["periodo"] = str(periodo).strip()[:200]
+
+    if accion_texto is not None:
+        estado["accion_recomendada"] = str(accion_texto).strip()[:4000]
+
+    for indice, valor in enumerate(titulos_pagina or []):
+        if indice < len(estado["paginas_extra"]):
+            estado["paginas_extra"][indice]["titulo"] = (
+                str(valor or "").strip()[:200]
+            )
+
+    for indice, valor in enumerate(comentarios_pagina or []):
+        if indice < len(estado["paginas_extra"]):
+            estado["paginas_extra"][indice]["texto"] = str(valor or "")[:4000]
+
+    for indice, valor in enumerate(lecturas or []):
+        if indice < len(estado["ranuras"]) and estado["ranuras"][indice]:
+            estado["lecturas"][estado["ranuras"][indice]] = str(
+                valor or ""
+            )[:4000]
+
+    return estado
 
 
 @app.callback(
     Output("report-store", "data", allow_duplicate=True),
     Output("report-message", "children", allow_duplicate=True),
     Output("report-conclusiones-input", "value", allow_duplicate=True),
-    Output({"type": "report-ranuras-extra", "index": ALL}, "style",
-           allow_duplicate=True),
+    Output("report-paginas-container", "children", allow_duplicate=True),
     Output("report-pages-label", "children", allow_duplicate=True),
     Output("report-add-page", "disabled", allow_duplicate=True),
     Output("report-remove-page", "disabled", allow_duplicate=True),
+    Output("report-prev-page", "disabled", allow_duplicate=True),
+    Output("report-next-page", "disabled", allow_duplicate=True),
+    Output({"type": "report-page-block", "index": ALL}, "style",
+           allow_duplicate=True),
     Output("report-alcance", "children", allow_duplicate=True),
     Output("report-alcance", "style", allow_duplicate=True),
     Input("report-add-page", "n_clicks"),
     Input("report-remove-page", "n_clicks"),
+    Input("report-prev-page", "n_clicks"),
+    Input("report-next-page", "n_clicks"),
     Input({"type": "report-page-title", "index": ALL}, "n_blur"),
     Input({"type": "report-page-comment", "index": ALL}, "n_blur"),
     Input({"type": "report-slot-lectura", "index": ALL}, "n_blur"),
@@ -1276,11 +1454,17 @@ def _rotulo_paginas(estado):
     State("report-periodo-input", "value"),
     State("report-accion-input", "value"),
     State("report-store", "data"),
+    State("report-title", "value"),
+    State("report-para-input", "value"),
+    State("report-intro-input", "value"),
+    State("report-conclusiones-input", "value"),
     prevent_initial_call=True,
 )
 def gestionar_paginas_reporte(
     _add,
     _remove,
+    _prev,
+    _next,
     _titulo_pagina_blur,
     _comentario_pagina_blur,
     _lectura_blur,
@@ -1291,7 +1475,11 @@ def gestionar_paginas_reporte(
     lecturas,
     periodo,
     accion_texto,
-    store,
+    store=None,
+    titulo_actual=None,
+    preparado_actual=None,
+    intro_actual=None,
+    conclusiones_actual=None,
 ):
     require_session()
 
@@ -1302,29 +1490,86 @@ def gestionar_paginas_reporte(
 
     mensaje = no_update
     conclusiones_out = no_update
+    children_out = no_update
     alcance_texto = alcance_estilo = no_update
 
-    if accion in ("report-add-page", "report-remove-page"):
-        if (accion == "report-add-page" and not _add) or (
-            accion == "report-remove-page" and not _remove
-        ):
-            raise PreventUpdate
+    # La lista de bloques renderizados ANTES de esta respuesta manda el
+    # largo de la salida de patrón de estilos.
+    estilos_out = [no_update] * paginas_de(estado)
 
-        _cambiar_total_paginas(
-            estado, 2 if accion == "report-add-page" else -2
-        )
+    if accion in (
+        "report-add-page",
+        "report-remove-page",
+        "report-prev-page",
+        "report-next-page",
+    ):
+        if accion == "report-add-page":
+            if not _add:
+                raise PreventUpdate
 
-        mensaje = _exito(
-            "Página añadida. Puedes usar una o dos gráficas."
-            if accion == "report-add-page"
-            else "Última página ocultada; sus gráficas y textos se conservan."
-        )
+            _persistir_campos_pagina(
+                estado, titulo_actual, preparado_actual, intro_actual,
+                conclusiones_actual, titulos_pagina, comentarios_pagina,
+                lecturas, periodo, accion_texto,
+            )
+            _agregar_pagina(estado)
+            mensaje = _exito(
+                f"Página {estado['pagina_actual']} añadida. Puedes "
+                "usar una o dos gráficas."
+            )
+            children_out = bloques_paginas(
+                estado, listar_graficas_recientes(user_id)
+            )
 
-        items_alcance = recargar_ranuras(
-            ranuras_visibles(estado), user_id
-        )
-        alcance_texto = componer_alcance(estado, items_alcance)
-        alcance_estilo = _estilo_alcance(alcance_texto)
+        elif accion == "report-remove-page":
+            if not _remove:
+                raise PreventUpdate
+
+            _persistir_campos_pagina(
+                estado, titulo_actual, preparado_actual, intro_actual,
+                conclusiones_actual, titulos_pagina, comentarios_pagina,
+                lecturas, periodo, accion_texto,
+            )
+            _quitar_pagina_actual(estado)
+            mensaje = _exito(
+                "Página eliminada. Sus gráficas y textos ya no forman "
+                "parte del reporte."
+            )
+            children_out = bloques_paginas(
+                estado, listar_graficas_recientes(user_id)
+            )
+
+        elif accion == "report-prev-page":
+            if not _prev:
+                raise PreventUpdate
+
+            _persistir_campos_pagina(
+                estado, titulo_actual, preparado_actual, intro_actual,
+                conclusiones_actual, titulos_pagina, comentarios_pagina,
+                lecturas, periodo, accion_texto,
+            )
+            estado["pagina_actual"] = max(
+                1, int(estado.get("pagina_actual") or 1) - 1
+            )
+            estilos_out = estilos_paginas(estado)
+
+        else:  # report-next-page
+            if not _next:
+                raise PreventUpdate
+
+            _persistir_campos_pagina(
+                estado, titulo_actual, preparado_actual, intro_actual,
+                conclusiones_actual, titulos_pagina, comentarios_pagina,
+                lecturas, periodo, accion_texto,
+            )
+            estado["pagina_actual"] = min(
+                paginas_de(estado),
+                int(estado.get("pagina_actual") or 1) + 1,
+            )
+            estilos_out = estilos_paginas(estado)
+
+        # El alcance no cambia al navegar ni al crear/eliminar páginas:
+        # no toca las ranuras visibles ni el periodo.
 
     elif accion == "report-periodo-input":
         if not disparo or not disparo.get("value"):
@@ -1357,7 +1602,7 @@ def gestionar_paginas_reporte(
         except (TypeError, ValueError):
             raise PreventUpdate
 
-        if indice not in (0, 1):
+        if not (0 <= indice < len(estado["paginas_extra"])):
             raise PreventUpdate
 
         if accion["type"] == "report-page-title":
@@ -1411,17 +1656,161 @@ def gestionar_paginas_reporte(
     else:
         raise PreventUpdate
 
+    (
+        etiqueta,
+        add_disabled,
+        remove_disabled,
+        prev_disabled,
+        next_disabled,
+    ) = _controles_paginas(estado)
+
     return (
         estado,
         mensaje,
         conclusiones_out,
-        estilos_ranuras_extra(estado["total_ranuras"]),
-        _rotulo_paginas(estado),
-        estado["total_ranuras"] >= max(CANTIDADES_RANURAS),
-        estado["total_ranuras"] <= RANURAS_EJECUTIVO,
+        children_out,
+        etiqueta,
+        add_disabled,
+        remove_disabled,
+        prev_disabled,
+        next_disabled,
+        estilos_out,
         alcance_texto,
         alcance_estilo,
     )
+
+
+# ============================================================
+# CALLBACK: "✨ REDACTAR CON IA" EN UNA PÁGINA DE CONTINUACIÓN
+# ============================================================
+
+@app.callback(
+    Output("report-store", "data", allow_duplicate=True),
+    Output("report-message", "children", allow_duplicate=True),
+    Output({"type": "report-page-comment", "index": ALL}, "value",
+           allow_duplicate=True),
+    Input({"type": "report-page-ia", "index": ALL}, "n_clicks"),
+    State({"type": "report-page-comment", "index": ALL}, "value"),
+    State({"type": "report-page-title", "index": ALL}, "value"),
+    State("report-store", "data"),
+    State("report-title", "value"),
+    State("report-para-input", "value"),
+    State("report-periodo-input", "value"),
+    prevent_initial_call=True,
+)
+def redactar_pagina_ia(
+    _clics,
+    comentarios_pagina,
+    titulos_pagina,
+    store,
+    titulo_actual,
+    preparado_actual,
+    periodo_actual,
+):
+    """
+    Botón "✨ Redactar con IA" de una PÁGINA DE CONTINUACIÓN
+    (2026-12-07): redacta SOLO el texto de esa página a partir de los
+    hechos YA CALCULADOS de las gráficas de su par de ranuras. No toca
+    Introducción, Conclusiones ni Acción recomendada.
+
+    El botón es el permiso: reemplaza el texto de la página. Sin
+    llave / sin gráficas en la página / fallo de red o cuota: aviso no
+    destructivo y nada más cambia.
+
+    La respuesta SIEMPRE lleva una entrada por textarea montado en
+    `report-page-comment` (Output de patrón): un `no_update` suelto
+    haría fallar toda la respuesta.
+    """
+
+    require_session()
+
+    user_id = session.get("user_id")
+    accion = ctx.triggered_id
+    disparo = ctx.triggered[0] if ctx.triggered else None
+
+    valores_salida = [no_update] * len(comentarios_pagina or [])
+
+    if not (isinstance(accion, dict)
+            and accion.get("type") == "report-page-ia"):
+        raise PreventUpdate
+
+    # Guard anti-disparo-fantasma: al remontar la hoja los botones
+    # nacen con n_clicks=0 y el callback se re-dispara.
+    if not disparo or not disparo.get("value"):
+        raise PreventUpdate
+
+    try:
+        indice = int(accion.get("index"))
+    except (TypeError, ValueError):
+        raise PreventUpdate
+
+    estado = normalizar_reporte(store, user_id)
+
+    if not (0 <= indice < len(estado["paginas_extra"])):
+        raise PreventUpdate
+
+    # Guarda lo que está en pantalla antes de tocar el store (al pulsar
+    # el botón el textarea de la página ya perdió el foco, pero el
+    # callback de blur puede no haber llegado aún).
+    _persistir_campos_pagina(
+        estado, titulo_actual, preparado_actual, None, None,
+        titulos_pagina, comentarios_pagina, None, periodo_actual, None,
+    )
+
+    def _sin_cambios(mensaje):
+        return estado, mensaje, valores_salida
+
+    if not llm.disponible():
+        return _sin_cambios(_aviso(
+            "La redacción con IA no está configurada en este equipo."
+        ))
+
+    inicio = (indice + 1) * RANURAS_EJECUTIVO
+    ids = estado["ranuras"][inicio:inicio + RANURAS_EJECUTIVO]
+    items_pagina = recargar_ranuras(ids, user_id)
+
+    titulo_anterior = (
+        estado["paginas_extra"][indice - 1]["titulo"]
+        if indice > 0
+        else estado["titulo"]
+    )
+
+    paquete = llm.paquete_de_pagina(
+        items_pagina,
+        estado["titulo"],
+        numero_pagina=indice + 2,
+        total_paginas=paginas_de(estado),
+        titulo_anterior=titulo_anterior,
+        preparado_para=estado.get("preparado_para", ""),
+        periodo=estado.get("periodo", ""),
+        lecturas=estado.get("lecturas"),
+    )
+
+    if paquete is None:
+        return _sin_cambios(_aviso(
+            "Asigna al menos una gráfica en esta página antes de "
+            "redactar con IA."
+        ))
+
+    texto, error = llm.redactar_continuacion(paquete)
+
+    if error:
+        return _sin_cambios(_aviso(error))
+
+    estado["paginas_extra"][indice]["texto"] = texto
+
+    if indice < len(valores_salida):
+        valores_salida[indice] = texto
+
+    return (
+        estado,
+        _exito(
+            f"✨ Texto de la página {indice + 2} redactado con IA. "
+            "Edítalo si prefieres afinarlo a mano."
+        ),
+        valores_salida,
+    )
+
 
 
 # ============================================================
@@ -1514,7 +1903,8 @@ def descargar_reporte(
 
         # Ranuras visibles ALINEADAS (con huecos): así cada continuación
         # recibe exactamente las gráficas de su par, no las primeras N
-        # compactadas. Las ocultas nunca se consultan ni se estampan.
+        # compactadas. Los huecos (ids vacíos) no se consultan ni se
+        # estampan.
         ids = estado["ranuras"][:estado["total_ranuras"]]
 
         if not any(ids):

@@ -2,6 +2,7 @@
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 
 from services.normalization import to_numeric
 
@@ -90,7 +91,7 @@ def _aplicar_estilo_marca(figure: go.Figure, tipo: str) -> None:
             marker=dict(color=COLOR_MARCA),
         )
 
-    elif tipo == "pie":
+    elif tipo in ("pie", "donut"):
         # Una porción por categoría: la primera (la de mayor conteo, ya
         # que value_counts ordena descendente) va en rojo de marca y el
         # resto descienden en la escala de grises.
@@ -103,19 +104,38 @@ def _aplicar_estilo_marca(figure: go.Figure, tipo: str) -> None:
             ),
         )
 
-    elif tipo == "histogram":
-        figure.update_traces(marker_color=COLOR_MARCA)
-
-    elif tipo == "box":
-        # Caja en rojo translúcido (la mediana negra por defecto queda
-        # legible) y atípicos como puntos de marca.
+    elif tipo == "funnel":
+        etiquetas = figure.data[0].y
+        cantidad = len(etiquetas) if etiquetas is not None else 0
         figure.update_traces(
-            fillcolor="rgba(255, 15, 15, 0.12)",
-            line=dict(color="#d90d0d"),
-            marker=dict(color=COLOR_MARCA, size=5),
+            marker=dict(
+                color=[PALETA_MARCA[i % len(PALETA_MARCA)]
+                       for i in range(max(cantidad, 1))],
+            ),
         )
 
-    elif tipo == "scatter":
+    elif tipo == "waterfall":
+        # Subidas en rojo de marca, bajadas en gris y el total en gris
+        # oscuro (el estilo consultora de siempre, sin arcoíris).
+        figure.update_traces(
+            increasing=dict(marker=dict(color=COLOR_MARCA)),
+            decreasing=dict(marker=dict(color="#9CA3AF")),
+            totals=dict(marker=dict(color=COLOR_TENDENCIA)),
+        )
+
+    elif tipo == "combo":
+        # Barras en rojo de marca + línea en gris oscuro.
+        figure.update_traces(
+            marker_color=COLOR_MARCA,
+            selector=dict(type="bar"),
+        )
+        figure.update_traces(
+            line=dict(color=COLOR_TENDENCIA, width=2),
+            marker=dict(color=COLOR_TENDENCIA),
+            selector=dict(type="scatter"),
+        )
+
+    elif tipo in ("scatter", "bubbles"):
         figure.update_traces(
             marker=dict(color=COLOR_MARCA, opacity=0.75),
         )
@@ -135,9 +155,12 @@ class ChartGenerator:
         "bar": "Barras",
         "line": "Línea",
         "pie": "Pastel",
-        "histogram": "Histograma",
-        "box": "Caja y bigotes",
+        "donut": "Anillo",
+        "combo": "Barras + línea",
+        "funnel": "Embudo",
+        "waterfall": "Cascada",
         "scatter": "Dispersión",
+        "bubbles": "Burbujas",
     }
 
     # Rangos de agrupación temporal disponibles para series de fechas.
@@ -170,16 +193,16 @@ class ChartGenerator:
                     "label": "📈 Línea"
                 },
                 {
-                    "value": "histogram",
-                    "label": "📉 Histograma"
-                },
-                {
-                    "value": "box",
-                    "label": "📦 Caja y bigotes"
+                    "value": "combo",
+                    "label": "📊📈 Barras + línea"
                 },
                 {
                     "value": "scatter",
                     "label": "✦ Dispersión"
+                },
+                {
+                    "value": "bubbles",
+                    "label": "🫧 Burbujas"
                 },
             ]
 
@@ -193,6 +216,18 @@ class ChartGenerator:
                     "value": "pie",
                     "label": "🍰 Pastel"
                 },
+                {
+                    "value": "donut",
+                    "label": "🍩 Anillo"
+                },
+                {
+                    "value": "funnel",
+                    "label": "🔻 Embudo"
+                },
+                {
+                    "value": "waterfall",
+                    "label": "🌊 Cascada"
+                },
             ]
 
         if column_type == "date":
@@ -205,10 +240,6 @@ class ChartGenerator:
                     "value": "bar",
                     "label": "📊 Barras"
                 },
-                {
-                    "value": "histogram",
-                    "label": "📉 Histograma"
-                },
             ]
 
         if column_type == "boolean":
@@ -220,6 +251,14 @@ class ChartGenerator:
                 {
                     "value": "pie",
                     "label": "🍰 Pastel"
+                },
+                {
+                    "value": "donut",
+                    "label": "🍩 Anillo"
+                },
+                {
+                    "value": "funnel",
+                    "label": "🔻 Embudo"
                 },
             ]
 
@@ -242,7 +281,7 @@ class ChartGenerator:
         chart_type: str,
         period: str | None = None,
         secondary_column: str | None = None,
-        nbins: int | None = None,
+        size_column: str | None = None,
     ) -> go.Figure:
         """
         Genera una gráfica utilizando la columna seleccionada.
@@ -250,8 +289,10 @@ class ChartGenerator:
         Parámetros opcionales:
         - period: frecuencia de agrupación ('D', 'W', 'M', 'Q', 'Y')
           para series temporales. Si no se indica, se infiere del rango.
-        - secondary_column: segunda columna numérica para dispersión (X).
-        - nbins: número de barras para histogramas.
+        - secondary_column: segunda columna numérica (eje Y de la
+          dispersión/burbujas y línea de la combinada).
+        - size_column: tercera columna numérica que define el tamaño de
+          la burbuja.
         """
 
         if column not in dataframe.columns:
@@ -262,6 +303,11 @@ class ChartGenerator:
         if secondary_column and secondary_column not in dataframe.columns:
             raise ValueError(
                 f"La columna '{secondary_column}' no existe."
+            )
+
+        if size_column and size_column not in dataframe.columns:
+            raise ValueError(
+                f"La columna '{size_column}' no existe."
             )
 
         if chart_type not in self.CHART_TYPES:
@@ -361,10 +407,10 @@ class ChartGenerator:
                 )
 
         # ========================================================
-        # PASTEL
+        # PASTEL / ANILLO
         # ========================================================
 
-        elif chart_type == "pie":
+        elif chart_type in ("pie", "donut"):
 
             counts = (
                 series
@@ -381,34 +427,130 @@ class ChartGenerator:
                 counts,
                 names=column,
                 values="Cantidad",
+                hole=0.55 if chart_type == "donut" else None,
                 title=f"Distribución de {column}"
             )
 
         # ========================================================
-        # HISTOGRAMA
+        # COMBINADA (barras + línea)
         # ========================================================
 
-        elif chart_type == "histogram":
+        elif chart_type == "combo":
 
-            figure = px.histogram(
-                dataframe,
-                x=column,
-                nbins=nbins,
-                title=f"Distribución de {column}"
+            if not secondary_column:
+                raise ValueError(
+                    "Para la gráfica combinada elige una segunda "
+                    "columna numérica (la línea)."
+                )
+
+            barras = self._as_numeric(dataframe[column])
+            linea = self._as_numeric(dataframe[secondary_column])
+
+            if barras.isna().all() or linea.isna().all():
+                raise ValueError(
+                    f"Las columnas '{column}' y '{secondary_column}' "
+                    "deben tener datos numéricos válidos."
+                )
+
+            filas = dataframe.index + 1
+
+            figure = make_subplots(
+                specs=[[{"secondary_y": True}]]
+            )
+
+            figure.add_trace(
+                go.Bar(
+                    x=filas,
+                    y=barras,
+                    name=column,
+                ),
+                secondary_y=False,
+            )
+
+            figure.add_trace(
+                go.Scatter(
+                    x=filas,
+                    y=linea,
+                    name=secondary_column,
+                    mode="lines+markers",
+                ),
+                secondary_y=True,
+            )
+
+            figure.update_layout(
+                title=f"{column} (barras) y {secondary_column} (línea)",
+                xaxis_title="Fila",
+                yaxis_title=column,
+                yaxis2_title=secondary_column,
+                legend=dict(
+                    orientation="h",
+                    yanchor="bottom",
+                    y=1.02,
+                    x=0,
+                ),
             )
 
         # ========================================================
-        # CAJA Y BIGOTES
+        # EMBUDO
         # ========================================================
 
-        elif chart_type == "box":
+        elif chart_type == "funnel":
 
-            figure = px.box(
-                dataframe,
-                y=column,
-                title=f"Distribución de {column}",
-                points="outliers"
+            if pd.api.types.is_numeric_dtype(series):
+                raise ValueError(
+                    "El embudo se usa con columnas de categoría "
+                    "(cada categoría es una etapa)."
+                )
+
+            conteos = self._top_conteos(series)
+
+            if conteos.empty:
+                raise ValueError(
+                    f"La columna '{column}' no tiene datos para el "
+                    "embudo."
+                )
+
+            figure = go.Figure(
+                go.Funnel(
+                    y=[str(etiqueta) for etiqueta in conteos.index],
+                    x=[int(valor) for valor in conteos.values],
+                    textinfo="value+percent initial",
+                )
             )
+            figure.update_layout(title=f"Embudo de {column}")
+
+        # ========================================================
+        # CASCADA
+        # ========================================================
+
+        elif chart_type == "waterfall":
+
+            if pd.api.types.is_numeric_dtype(series):
+                raise ValueError(
+                    "La cascada se usa con columnas de categoría "
+                    "(cada categoría aporta al total)."
+                )
+
+            conteos = self._top_conteos(series)
+
+            if conteos.empty:
+                raise ValueError(
+                    f"La columna '{column}' no tiene datos para la "
+                    "cascada."
+                )
+
+            etiquetas = [str(etiqueta) for etiqueta in conteos.index]
+            valores = [int(valor) for valor in conteos.values]
+
+            figure = go.Figure(
+                go.Waterfall(
+                    x=[*etiquetas, "Total"],
+                    y=[*valores, int(conteos.sum())],
+                    measure=["relative"] * len(etiquetas) + ["total"],
+                    textposition="outside",
+                )
+            )
+            figure.update_layout(title=f"Cascada de {column}")
 
         # ========================================================
         # DISPERSIÓN
@@ -453,6 +595,79 @@ class ChartGenerator:
                     title=f"Dispersión de {column}",
                     labels={"x": "Fila", "y": column}
                 )
+
+        # ========================================================
+        # BURBUJAS (dispersión con tamaño)
+        # ========================================================
+
+        elif chart_type == "bubbles":
+
+            if not secondary_column or not size_column:
+                raise ValueError(
+                    "Para las burbujas elige la segunda columna (eje Y) "
+                    "y la columna del tamaño."
+                )
+
+            x_series = self._as_numeric(dataframe[column])
+            y_series = self._as_numeric(dataframe[secondary_column])
+            size_series = self._as_numeric(dataframe[size_column]).abs()
+
+            validos = (
+                x_series.notna()
+                & y_series.notna()
+                & size_series.notna()
+            )
+
+            if not validos.any():
+                raise ValueError(
+                    f"Las columnas '{column}', '{secondary_column}' y "
+                    f"'{size_column}' deben contener datos numéricos "
+                    "válidos para las burbujas."
+                )
+
+            x_validos = x_series[validos]
+            y_validos = y_series[validos]
+            tamanos = size_series[validos]
+
+            tamano_maximo = float(tamanos.max())
+
+            marcador = dict(
+                size=tamanos,
+                sizemode="area",
+                sizemin=4,
+                color=COLOR_MARCA,
+                opacity=0.65,
+                line=dict(width=1, color="white"),
+            )
+
+            # Escala el área para que la burbuja mayor no tape la
+            # gráfica (referencia de Plotly: 40 px de diámetro máximo).
+            if tamano_maximo > 0:
+                marcador["sizeref"] = 2.0 * tamano_maximo / (40.0 ** 2)
+
+            figure = go.Figure(
+                go.Scatter(
+                    x=x_validos,
+                    y=y_validos,
+                    mode="markers",
+                    marker=marcador,
+                    customdata=tamanos,
+                    hovertemplate=(
+                        f"{column}: %{{x}}<br>"
+                        f"{secondary_column}: %{{y}}<br>"
+                        f"{size_column}: %{{customdata}}<extra></extra>"
+                    ),
+                )
+            )
+
+            figure.update_layout(
+                title=(
+                    f"{column} vs {secondary_column} "
+                    f"(tamaño: {size_column})"
+                ),
+                xaxis_title=column,
+                yaxis_title=secondary_column,
+            )
 
         else:
 
@@ -502,6 +717,31 @@ class ChartGenerator:
         """
 
         return to_numeric(series)
+
+    def _top_conteos(
+        self, series: pd.Series, tope: int = 15
+    ) -> pd.Series:
+        """
+        Conteos por categoría ordenados de mayor a menor, con un tope
+        para que el embudo/cascada no se vuelvan una tira ilegible: las
+        categorías que sobran se agrupan en "Otros" (suma de sus
+        conteos). El total no se pierde.
+        """
+
+        conteos = series.value_counts(dropna=True)
+
+        if len(conteos) <= tope:
+            return conteos
+
+        cabeza = conteos.iloc[:tope]
+        resto = conteos.iloc[tope:]
+
+        if resto.empty:
+            return cabeza
+
+        otros = pd.Series({"Otros": int(resto.sum())})
+
+        return pd.concat([cabeza, otros])
 
     def _add_trend_line(
         self,

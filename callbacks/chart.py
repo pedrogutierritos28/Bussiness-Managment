@@ -92,7 +92,7 @@ from services.report_summary import (
     ),
 
     State(
-        "nbins-slider",
+        "size-column-selector",
         "value"
     ),
 
@@ -139,7 +139,7 @@ def generate_chart(
     selected_chart,
     secondary_column,
     period,
-    nbins,
+    size_column,
     dataframe_json,
     analysis,
     filename=None,
@@ -259,7 +259,7 @@ def generate_chart(
             chart_type=selected_chart,
             secondary_column=secondary_column,
             period=period,
-            nbins=nbins
+            size_column=size_column,
         )
 
         # ====================================================
@@ -280,7 +280,10 @@ def generate_chart(
             "columna": selected_column,
             "secundaria": secondary_column,
             "periodo": period,
-            "nbins": nbins if selected_chart == "histogram" else None,
+            # El tamaño solo aplica a las burbujas; los payloads viejos
+            # conservan "nbins" (None) por compatibilidad de esquema.
+            "tamano": size_column if selected_chart == "bubbles" else None,
+            "nbins": None,
             # Filtro aplicado (v1): texto humano para el PDF ("Filtro:
             # «Concepto» = Renta") y cadena vacía si no se filtró.
             "filtros": detalle_filtro,
@@ -294,7 +297,6 @@ def generate_chart(
                 columna=selected_column,
                 secundaria=secondary_column,
                 periodo=period,
-                nbins=nbins,
             ),
             "encabezado": (
                 encabezado_archivo(filename, dataframe) if filename else ""

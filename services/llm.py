@@ -1,7 +1,7 @@
 """
-Redacción con IA de la introducción y las conclusiones del reporte
-(PROTOTIPO "✨ Redactar con IA", 2026-11-10 — proveedor NVIDIA,
-build.nvidia.com).
+Redacción con IA de la introducción, las conclusiones y las PÁGINAS DE
+CONTINUACIÓN del reporte (PROTOTIPO "✨ Redactar con IA", 2026-11-10 —
+proveedor NVIDIA, build.nvidia.com; continuaciones el 2026-12-07).
 
 REGLAS de la decisión de producto:
 
@@ -11,14 +11,22 @@ REGLAS de la decisión de producto:
       toca gráficas, PDF ni Excel, y NUNCA recibe el archivo crudo ni
       los dataframes.
     - Sin llave configurada (LLM_NVIDIA_API_KEY vacía en .env) la
-      feature queda APAGADA: disponible() devuelve False y el botón
-      "✨ Redactar con IA" no se pinta (components/reportes.py). Los
+      feature queda APAGADA: disponible() devuelve False y los botones
+      "✨ Redactar con IA" no se pintan (components/reportes.py). Los
       textos automáticos por REGLAS (services/report_summary.py)
       siguen siendo la vía principal.
     - NUNCA lanza: la llamada devuelve (intro|None, conclusiones|None,
-      error|None), con mensajes de error YA en español de usuario (sin
-      trazas, sin rutas, sin nombres de librerías). Un fallo de
+      error|None) — o (texto|None, error|None) para una página de
+      continuación —, con mensajes de error YA en español de usuario
+      (sin trazas, sin rutas, sin nombres de librerías). Un fallo de
       red/cuota es un aviso no destructivo en report-message.
+    - TONO (2026-12-05): voz de DIRECTOR en primera persona del plural
+      ("vimos", "encontramos", "recomendamos"), cercana y con carácter,
+      como si una persona real contara el reporte. Nada de frases
+      genéricas de plantilla. La precisión manda: solo cifras del
+      contexto, jamás inventadas.
+    - La ACCIÓN RECOMENDADA NO se redacta con IA (decisión 2026-12-07):
+      la escribe el usuario.
     - Bajo pytest (PYTEST_CURRENT_TEST) la llamada de red es no-op:
       devuelve error sin tocar la red; la suite cubre el flujo con
       servicios falsos monkeypatcheando las funciones de este módulo.
@@ -56,11 +64,15 @@ _TEMPERATURA = 0.6
 _MAX_TOKENS = 700
 
 PROMPT_SISTEMA = (
-    "Redactas la introducción y las conclusiones de un reporte impreso "
-    "de la empresa. DOCUMENTO formal: nadie dirige la palabra a nadie "
-    "(nada de «Jefe», «estimado», «yo»). Español de México claro y "
-    "directo, frases cortas, sin emojis, sin jerga de estadístico (no "
-    "digas «Pearson», «dispersión», «rango observado» ni «correlación "
+    "Escribes la introducción y las conclusiones de un reporte de la "
+    "empresa con la voz del director del área: hablas en primera "
+    "persona del plural («vimos», «encontramos», «recomendamos»), como "
+    "si una persona real contara lo que descubrió y por qué importa. "
+    "Con carácter y cercanía, pero sin inventar datos. Nada de "
+    "«Jefe», «estimado» ni «yo»; habla al lector con hechos, no con "
+    "fórmulas de cortesía. Español de México claro y directo, frases "
+    "cortas, sin emojis, sin jerga de estadístico (no digas "
+    "«Pearson», «dispersión», «rango observado» ni «correlación "
     "lineal»). Un hallazgo fuerte se dice «van de la mano (una "
     "relación de 0.99)»; un hallazgo débil, «no se ve una relación "
     "clara (0.11)». Nombres de columnas SIN comillas: di «los montos "
@@ -76,13 +88,44 @@ PROMPT_SISTEMA = (
     "4. Cierra TODO el bloque de conclusiones con una frase de "
     "significado práctico concreta, sin inventar datos.\n"
     "5. La introducción (2 a 4 frases) presenta el alcance: qué "
-    "archivos se analizaron y qué gráficas incluye el reporte.\n"
+    "archivos se analizaron y qué gráficas incluye el reporte, contado "
+    "con la voz del equipo.\n"
     "6. Las conclusiones (3 a 5 frases) resumen lo que describen los "
-    "hallazgos de las gráficas.\n"
-    "7. Devuelve EXACTAMENTE dos bloques con estas etiquetas, sin "
+    "hallazgos de las gráficas y qué significan para el negocio.\n"
+    "7. Huye de frases genéricas de plantilla («el presente reporte "
+    "tiene como objetivo…», «a continuación se presentan…»): cuenta lo "
+    "que se revisó, lo que se encontró y lo que implica.\n"
+    "8. Devuelve EXACTAMENTE dos bloques con estas etiquetas, sin "
     "títulos adicionales ni texto de cortesía:\n\n"
     "INTRODUCCION: <texto>\n"
     "CONCLUSIONES: <texto>"
+)
+
+PROMPT_CONTINUACION = (
+    "Escribes una PÁGINA DE CONTINUACIÓN de un reporte de la empresa "
+    "con la voz del director del área: hablas en primera persona del "
+    "plural («vimos», «encontramos», «recomendamos»), como si contaras "
+    "lo que descubriste en las gráficas de esta página. Con carácter y "
+    "cercanía, pero sin inventar datos. Nada de «Jefe», «estimado» ni "
+    "«yo». Español de México claro y directo, frases cortas, sin "
+    "emojis, sin jerga de estadístico (no digas «Pearson», "
+    "«dispersión», «rango observado» ni «correlación lineal»). Nombres "
+    "de columnas SIN comillas: di «los montos de venta», «los costos».\n"
+    "Reglas:\n"
+    "1. Usa EXCLUSIVAMENTE las cifras y hechos del CONTEXTO que se te "
+    "entrega; JAMÁS inventes, estimes ni completes números.\n"
+    "2. La página CONTINÚA el reporte: no repitas la introducción ni "
+    "resumas todo el documento; empieza directo con el hallazgo de las "
+    "gráficas de ESTA página.\n"
+    "3. Cada hallazgo EMPIEZA por el comportamiento (lo que va de la "
+    "mano, lo que sube, lo que no se relaciona), NUNCA por el conteo, y "
+    "lleva SIEMPRE su cifra clave tal cual va en el contexto.\n"
+    "4. Escribe de 2 a 4 frases en UN solo párrafo, con una frase de "
+    "cierre práctica. Sin títulos, viñetas ni listas.\n"
+    "5. Huye de frases genéricas de plantilla («a continuación se "
+    "presentan…», «en esta página se muestra…»).\n"
+    "6. Devuelve SOLO el texto de la página, sin etiquetas, sin "
+    "encabezados y sin comentarios."
 )
 
 _BLOQUE_INTRO = re.compile(
@@ -90,6 +133,10 @@ _BLOQUE_INTRO = re.compile(
 )
 _BLOQUE_CONCLUSIONES = re.compile(
     r"CONCLUSIONES\s*[:\-]?\s*", re.IGNORECASE
+)
+_ETIQUETA_CONTINUACION = re.compile(
+    r"^\s*(?:CONTINUACI[ÓO]N|P[ÁA]GINA\s+\d+)\s*[:\-]?\s*",
+    re.IGNORECASE,
 )
 
 
@@ -99,12 +146,22 @@ def disponible() -> bool:
     return bool((getattr(config, "LLM_NVIDIA_API_KEY", "") or "").strip())
 
 
-def paquete_de_ranuras(items_ranuras, titulo: str = "") -> dict | None:
+def paquete_de_ranuras(
+    items_ranuras,
+    titulo: str = "",
+    preparado_para: str = "",
+    periodo: str = "",
+) -> dict | None:
     """
     Paquete de datos YA CALCULADOS por la app entregable al LLM: el
-    título del reporte y, por cada gráfica asignada, una línea con su
-    descripción, archivo de origen y comentario (el mismo material que
-    usan los textos automáticos por reglas).
+    título del reporte, el destinatario ("Preparado para"), el periodo
+    y, por cada gráfica asignada, una línea con su descripción, archivo
+    de origen y comentario (el mismo material que usan los textos
+    automáticos por reglas).
+
+    Destinatario y periodo son texto que el usuario ya escribió en la
+    maqueta: permiten una redacción con voz de director y contexto,
+    sin exponer datos crudos.
 
     Devuelve None si no hay gráficas asignadas: redactar sin datos
     producía texto vacío inventado. Los items provienen de
@@ -115,6 +172,22 @@ def paquete_de_ranuras(items_ranuras, titulo: str = "") -> dict | None:
 
     if not items:
         return None
+
+    return {
+        "titulo": (titulo or "").strip(),
+        "preparado_para": (preparado_para or "").strip(),
+        "periodo": (periodo or "").strip(),
+        "graficas": _lineas_de_items(items),
+    }
+
+
+def _lineas_de_items(items, lecturas=None) -> str:
+    """
+    Una línea por gráfica con sus hechos YA CALCULADOS: descripción,
+    archivo de origen y comentario. Si se pasa `lecturas` (mapa id de
+    Bóveda -> texto), la "Lectura clave" editada en el reporte
+    reemplaza al comentario original, igual que en la maqueta.
+    """
 
     lineas = []
 
@@ -132,6 +205,10 @@ def paquete_de_ranuras(items_ranuras, titulo: str = "") -> dict | None:
         archivo = archivo.removesuffix(".png").removesuffix(".PNG").strip()
 
         comentario = str(payload.get("comentario") or "").strip()
+        item_id = str(item.get("id") or "")
+
+        if lecturas and item_id in lecturas:
+            comentario = str(lecturas.get(item_id) or "").strip()
 
         linea = f"- «{titulo_grafica}»"
 
@@ -143,9 +220,43 @@ def paquete_de_ranuras(items_ranuras, titulo: str = "") -> dict | None:
 
         lineas.append(linea)
 
+    return "\n".join(lineas)
+
+
+def paquete_de_pagina(
+    items_ranuras,
+    titulo: str = "",
+    numero_pagina: int = 2,
+    total_paginas: int = 2,
+    titulo_anterior: str = "",
+    preparado_para: str = "",
+    periodo: str = "",
+    lecturas=None,
+) -> dict | None:
+    """
+    Paquete para una PÁGINA DE CONTINUACIÓN (2026-12-07): SOLO los
+    hechos de las gráficas de ESA página, más el contexto necesario
+    para que el texto fluya (título del reporte, número de página,
+    título de la página anterior, destinatario y periodo).
+
+    Devuelve None si la página no tiene gráficas asignadas: redactar
+    una continuación sin datos produciría texto inventado. La Acción
+    recomendada NO viaja aquí (la escribe el usuario).
+    """
+
+    items = [item for item in (items_ranuras or []) if item]
+
+    if not items:
+        return None
+
     return {
         "titulo": (titulo or "").strip(),
-        "graficas": "\n".join(lineas),
+        "preparado_para": (preparado_para or "").strip(),
+        "periodo": (periodo or "").strip(),
+        "pagina": int(numero_pagina or 1),
+        "total_paginas": int(total_paginas or numero_pagina or 1),
+        "titulo_anterior": (titulo_anterior or "").strip(),
+        "graficas": _lineas_de_items(items, lecturas),
     }
 
 
@@ -156,6 +267,23 @@ def _mensaje_paquete(paquete: dict) -> str:
 
     if paquete.get("titulo"):
         encabezado += f"Título del reporte: {paquete['titulo']}\n"
+
+    if paquete.get("preparado_para"):
+        encabezado += f"Preparado para: {paquete['preparado_para']}\n"
+
+    if paquete.get("periodo"):
+        encabezado += f"Periodo: {paquete['periodo']}\n"
+
+    if paquete.get("pagina"):
+        numero = paquete["pagina"]
+        total = paquete.get("total_paginas") or numero
+        encabezado += f"Página de continuación: {numero} de {total}\n"
+
+    if paquete.get("titulo_anterior"):
+        encabezado += (
+            f"Título de la página anterior: "
+            f"{paquete['titulo_anterior']}\n"
+        )
 
     encabezado += f"Gráficas incluidas:\n{paquete['graficas']}"
 
@@ -202,26 +330,23 @@ def _extraer_bloques(texto: str) -> tuple[str | None, str | None]:
     return intro, conclusiones
 
 
-def redactar_intro_y_conclusiones(
-    paquete,
+def _llamar_llm(
+    prompt_sistema,
+    mensaje,
     api_key: str | None = None,
     modelo: str | None = None,
 ):
     """
-    Pide al LLM la introducción y las conclusiones del reporte.
+    Llamada HTTP al endpoint compatible con OpenAI (stdlib urllib).
 
-    Devuelve (intro, conclusiones, None) en éxito, o
-    (None, None, mensaje_de_error) en cualquier fallo — SIN LANZAR.
-
-    Bajo pytest la llamada es no-op y NO TOCA RED (mismo gating que el
-    auto-save de la Bóveda): la suite cala el flujo con falsos.
-
-    El error ya es texto de usuario (sin trazas ni librerías); en el
-    log queda el detalle técnico.
+    Devuelve (contenido|None, error|None). NUNCA lanza. Bajo pytest es
+    no-op y NO TOCA RED; sin llave devuelve el error de configuración.
+    El error ya es texto de usuario (sin trazas ni librerías); el
+    detalle técnico queda en el log.
     """
 
     if "PYTEST_CURRENT_TEST" in os.environ:
-        return None, None, (
+        return None, (
             "La redacción con IA no está disponible dentro de la "
             "suite de pruebas."
         )
@@ -234,21 +359,15 @@ def redactar_intro_y_conclusiones(
     timeout = int(getattr(config, "LLM_TIMEOUT_SEG", 30) or 30)
 
     if not llave:
-        return None, None, (
+        return None, (
             "La redacción con IA no está configurada en este equipo."
-        )
-
-    if not paquete:
-        return None, None, (
-            "Asigna al menos una gráfica en las ranuras antes de "
-            "redactar con IA."
         )
 
     cuerpo = json.dumps({
         "model": modelo_usado,
         "messages": [
-            {"role": "system", "content": PROMPT_SISTEMA},
-            {"role": "user", "content": _mensaje_paquete(paquete)},
+            {"role": "system", "content": prompt_sistema},
+            {"role": "user", "content": mensaje},
         ],
         "temperature": _TEMPERATURA,
         "max_tokens": _MAX_TOKENS,
@@ -275,11 +394,9 @@ def redactar_intro_y_conclusiones(
             .get("content")
         )
 
-        intro, conclusiones = _extraer_bloques(texto)
-
     except urllib.error.HTTPError as error:
         logger.info("LLM respondió HTTP %s", error.code)
-        return None, None, (
+        return None, (
             "El servicio de redacción con IA rechazó la solicitud "
             "(llave, límite de uso o servicio no disponible). Intenta "
             "de nuevo o usa «↺ automático»."
@@ -287,10 +404,46 @@ def redactar_intro_y_conclusiones(
 
     except (OSError, ValueError, KeyError, IndexError) as error:
         logger.info("LLM falló: %s", error)
-        return None, None, (
+        return None, (
             "La redacción con IA no respondió. Revisa tu conexión e "
             "intenta de nuevo, o usa «↺ automático»."
         )
+
+    return (texto or "").strip() or None, None
+
+
+def redactar_intro_y_conclusiones(
+    paquete,
+    api_key: str | None = None,
+    modelo: str | None = None,
+):
+    """
+    Pide al LLM la introducción y las conclusiones del reporte.
+
+    Devuelve (intro, conclusiones, None) en éxito, o
+    (None, None, mensaje_de_error) en cualquier fallo — SIN LANZAR.
+
+    Bajo pytest la llamada es no-op y NO TOCA RED (mismo gating que el
+    auto-save de la Bóveda): la suite cala el flujo con falsos.
+
+    El error ya es texto de usuario (sin trazas ni librerías); en el
+    log queda el detalle técnico.
+    """
+
+    if not paquete:
+        return None, None, (
+            "Asigna al menos una gráfica en las ranuras antes de "
+            "redactar con IA."
+        )
+
+    texto, error = _llamar_llm(
+        PROMPT_SISTEMA, _mensaje_paquete(paquete), api_key, modelo
+    )
+
+    if error:
+        return None, None, error
+
+    intro, conclusiones = _extraer_bloques(texto)
 
     if not intro or not conclusiones:
         return None, None, (
@@ -299,3 +452,62 @@ def redactar_intro_y_conclusiones(
         )
 
     return intro, conclusiones, None
+
+
+def _extraer_texto_pagina(texto: str) -> str | None:
+    """
+    Limpia la respuesta de una página de continuación: quita una
+    etiqueta "CONTINUACIÓN:" o "PÁGINA N:" si el modelo la añadió y
+    recorta al tope defensivo.
+    """
+
+    texto = (texto or "").strip()
+
+    if not texto:
+        return None
+
+    texto = _ETIQUETA_CONTINUACION.sub("", texto, count=1).strip() or None
+
+    if texto and len(texto) > _MAX_RESPUESTA_CHARS:
+        texto = texto[:_MAX_RESPUESTA_CHARS]
+
+    return texto
+
+
+def redactar_continuacion(
+    paquete,
+    api_key: str | None = None,
+    modelo: str | None = None,
+):
+    """
+    Pide al LLM el texto de UNA página de continuación.
+
+    Devuelve (texto, None) en éxito o (None, mensaje_de_error) en
+    cualquier fallo — SIN LANZAR. Mismo gating de red que la
+    introducción: bajo pytest es no-op y no toca la red.
+
+    La Acción recomendada NO se redacta aquí: es decisión del usuario.
+    """
+
+    if not paquete:
+        return None, (
+            "Asigna al menos una gráfica en esta página antes de "
+            "redactar con IA."
+        )
+
+    texto, error = _llamar_llm(
+        PROMPT_CONTINUACION, _mensaje_paquete(paquete), api_key, modelo
+    )
+
+    if error:
+        return None, error
+
+    texto = _extraer_texto_pagina(texto)
+
+    if not texto:
+        return None, (
+            "La respuesta del servicio de IA no quedó bien formada. "
+            "Intenta de nuevo o escribe la página a mano."
+        )
+
+    return texto, None

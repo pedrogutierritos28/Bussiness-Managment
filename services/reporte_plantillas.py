@@ -14,11 +14,12 @@ Primera plantilla: "Ejecutivo Dashboard" (boceto aprobado el 2026-11-05):
       rojo.
     - DOS ranuras de gráfica lado a lado (o una a lo ancho si solo hay
       una asignada), cada una con su "lectura clave".
-    - Bloque de Conclusiones y, si existe, "Acción recomendada".
     - PÁGINAS DE CONTINUACIÓN (2026-12-01): cada par de gráficas
       arranca en hoja nueva con el título y el comentario de su página;
       el parámetro heredado `figuras_extra` se trata como una página
       sin título para no romper llamadas viejas.
+    - Bloque de Conclusiones y, si existe, "Acción recomendada": cierran
+      la ÚLTIMA hoja (2026-12-06), después de las continuaciones.
     - Pie: empresa · fecha · "Página X de Y".
 
 Función pura como construir_pdf: recibe dato/s listo (las imágenes ya
@@ -68,17 +69,22 @@ FONDO_CAJA = colors.HexColor("#fafafa")
 
 FUENTE = "Helvetica"
 
-# La plantilla Ejecutivo usa EXACTAMENTE 2 ranuras en su página 1. El
-# resto de gráficas del reporte cae en páginas de detalle.
+# La plantilla Ejecutivo usa EXACTAMENTE 2 ranuras por página. Las
+# páginas de continuación añaden pares de ranuras (2026-12-06: sin tope
+# de producto; el usuario añade tantas páginas como necesite).
 RANURAS_EJECUTIVO = 2
 
-# Cantidades que el usuario puede elegir para el reporte (2026-11-10):
-# 2 = la página 1 de siempre; 4 y 6 = la página 1 más 1 o 2 filas de
-# detalle (cada extra entra como figura_extra y el motor pagina solo).
-# RANURAS_TOPE es el límite del store: posiciones ocultas conservan su
-# asignación ( cambiar la cantidad no destruye trabajo).
-RANURAS_TOPE = 6
-CANTIDADES_RANURAS = (2, 4, 6)
+# Tope TÉCNICO defensivo del store: un navegador manipulado no puede
+# hacer crecer el reporte sin límite. No es una regla de producto; si
+# algún día hace falta más, se sube esta constante.
+MAX_PAGINAS_REPORTE = 20
+RANURAS_TOPE = RANURAS_EJECUTIVO * MAX_PAGINAS_REPORTE
+
+# Cantidades válidas de ranuras (pares de 2 en 2) para la rama interna
+# heredada `report-ranuras-cantidad` y la normalización del store.
+CANTIDADES_RANURAS = tuple(
+    range(RANURAS_EJECUTIVO, RANURAS_TOPE + 1, RANURAS_EJECUTIVO)
+)
 
 SEPARACION_RANURAS = 14
 
@@ -553,24 +559,6 @@ def construir_pdf_dashboard(
         ))
         historia.append(Spacer(1, 18))
 
-    # ---- Conclusiones ----
-    if conclusiones:
-        historia.append(_caja_contenido([
-            Paragraph("Conclusiones", estilos["rotulo"]),
-            Paragraph(conclusiones, estilos["cuerpo_justificado"]),
-        ]))
-
-    # ---- Acción recomendada (2026-12-01): cierre accionable del
-    #      reporte, separado de los hallazgos ----
-    accion = texto_seguro(accion_recomendada).strip()
-
-    if accion:
-        historia.append(Spacer(1, 12))
-        historia.append(_caja_contenido([
-            Paragraph("Acción recomendada", estilos["rotulo"]),
-            Paragraph(accion, estilos["cuerpo_justificado"]),
-        ]))
-
     # ---- Páginas de continuación: cada par de gráficas arranca en
     #      hoja nueva con el título y el comentario de su página ----
     rotulo_actual = len(ranuras_validas)
@@ -599,6 +587,25 @@ def construir_pdf_dashboard(
 
         if figuras_pagina:
             historia.append(_tabla_figuras(figuras_pagina, rotulos))
+
+    # ---- Conclusiones (2026-12-06): cierran la ÚLTIMA hoja, después
+    #      de todas las continuaciones. La maqueta muestra lo mismo. ----
+    if conclusiones:
+        historia.append(_caja_contenido([
+            Paragraph("Conclusiones", estilos["rotulo"]),
+            Paragraph(conclusiones, estilos["cuerpo_justificado"]),
+        ]))
+
+    # ---- Acción recomendada: cierre accionable del reporte, separado
+    #      de los hallazgos (también en la última hoja) ----
+    accion = texto_seguro(accion_recomendada).strip()
+
+    if accion:
+        historia.append(Spacer(1, 12))
+        historia.append(_caja_contenido([
+            Paragraph("Acción recomendada", estilos["rotulo"]),
+            Paragraph(accion, estilos["cuerpo_justificado"]),
+        ]))
 
     buffer = io.BytesIO()
     documento = SimpleDocTemplate(

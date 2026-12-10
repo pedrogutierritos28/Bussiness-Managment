@@ -316,3 +316,37 @@ def aplicar_rango_callback(_aplicar, _reset, desde, hasta, full_json, filename, 
         usuario=session.get("user_id"),
         herramienta=(rango_actual or {}).get("herramienta"),
     )
+
+
+# ============================================================
+# ESPEJO: ENCABEZADO PLEGABLE DEL INTERVALO (2026-12-08)
+# ============================================================
+# El rótulo "Filas 100–500 de 2,400" y el despliegue viven en el
+# encabezado de `html.Details`, que NO es parte del contrato de 26
+# Outputs de aplicar_rango. Este callback espejo observa el store (el
+# mismo patrón que los toasts): no agrega Outputs a ningún contrato ni
+# toca la visibilidad de la sección (`interval-section.style` sigue
+# siendo del contrato). Al remontar la vista no se dispara: el layout
+# ya nace con el `open`/rótulo correctos a partir del estado.
+
+@app.callback(
+    Output("intervalo-detalle", "open"),
+    Output("intervalo-resumen-estado", "children"),
+    Input("rango-filas-store", "data"),
+    prevent_initial_call=True,
+)
+def actualizar_encabezado_intervalo(rango):
+    require_session()
+
+    rango = rango or {}
+    desde, hasta = rango.get("desde"), rango.get("hasta")
+
+    if not (desde and hasta):
+        return False, ""
+
+    filas = rango.get("filas")
+
+    if filas:
+        return True, f"Filas {desde}–{hasta} de {filas}"
+
+    return True, f"Filas {desde}–{hasta}"

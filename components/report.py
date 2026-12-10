@@ -7,10 +7,11 @@ es un DOCUMENTO con PLANTILLA decidida en la vista "Reportes"
 
     - "ejecutivo": la plantilla Ejecutivo Dashboard
       (services/reporte_plantillas.py) — título, introducción, PÁGINAS
-      con dos RANURAS de gráfica cada una (2/4/6 posiciones) asignadas
-      DESDE LA BÓVEDA del usuario, "lectura clave" por gráfica y
-      conclusiones + acción recomendada. Véase AGENTS.md, decisión de
-      plantillas (2026-11-05; páginas el 2026-12-01).
+      de dos RANURAS de gráfica cada una (tantas como el usuario añada)
+      asignadas DESDE LA BÓVEDA del usuario, "lectura clave" por gráfica
+      y conclusiones + acción recomendada. Véase AGENTS.md, decisión de
+      plantillas (2026-11-05; páginas el 2026-12-01; navegación página
+      por página el 2026-12-06).
     - "lista": el formato clásico, heredado. Sus gráficas viven en
       `items` (congelado): la vía de entrada antigua ("Agregar al
       reporte" en el analizador) se retiró y se re-sourced desde la
@@ -35,7 +36,7 @@ from dash import dcc, html
 from config import MAX_FIGURAS_REPORTE
 from services.boveda import fecha_legible
 from services.reporte_plantillas import (
-    CANTIDADES_RANURAS,
+    MAX_PAGINAS_REPORTE,
     RANURAS_EJECUTIVO,
     RANURAS_TOPE,
 )
@@ -101,60 +102,89 @@ def _item_normalizado(item):
     return normalizado
 
 
-def _ranuras_normalizadas(valor) -> list:
-    """
-    Ranuras en forma canónica: EXACTAMENTE RANURAS_TOPE posiciones (6)
-    con un id de Bóveda (str) o None. El usuario Ve solo las primeras
-    `total_ranuras`; las ocultas quedan en el store para conservar sus
-    asignaciones. Lo que llegue del navegador que no sea eso se
-    descarta.
-    """
-
-    crudas = valor if isinstance(valor, (list, tuple)) else []
-
-    limpias = [
-        _texto(ranura).strip() or None
-        for ranura in crudas[:RANURAS_TOPE]
-    ]
-
-    limpias += [None] * (RANURAS_TOPE - len(limpias))
-
-    return limpias
-
-
 def _total_ranuras_normalizado(valor) -> int:
-    """La cantidad elegida (2/4/6) se revalida EN SERVIDOR: lo que
-    mande el navegador fuera del catálogo cae al default (2)."""
+    """
+    Total de ranuras VISIBLES del reporte (2026-12-06: 2 por página).
+
+    Acepta cualquier total PAR entre 2 y `RANURAS_TOPE`. Un valor raro
+    cae al mínimo (2) y un total impar se redondea al siguiente par.
+    El tope es TÉCNICO (MAX_PAGINAS_REPORTE), no una regla de producto:
+    el usuario puede añadir tantas páginas como quiera hasta ese guard.
+    """
 
     try:
         total = int(valor)
     except (TypeError, ValueError):
         return RANURAS_EJECUTIVO
 
-    return total if total in CANTIDADES_RANURAS else RANURAS_EJECUTIVO
+    if total < RANURAS_EJECUTIVO:
+        return RANURAS_EJECUTIVO
+
+    if total % RANURAS_EJECUTIVO:
+        total += RANURAS_EJECUTIVO - (total % RANURAS_EJECUTIVO)
+
+    return min(total, RANURAS_TOPE)
 
 
-def _paginas_extra_normalizadas(valor) -> list:
-    """Título y comentario de las dos posibles páginas de continuación."""
+def _ranuras_normalizadas(valor, total_ranuras) -> list:
+    """
+    Ranuras en forma canónica: EXACTAMENTE `total_ranuras` posiciones
+    (2 por página) con un id de Bóveda (str) o None. Lo que llegue del
+    navegador de más se descarta y lo que falte se rellena con None.
+    """
 
     crudas = valor if isinstance(valor, (list, tuple)) else []
-    titulos = ("Análisis complementario", "Detalle adicional")
+
+    limpias = [
+        _texto(ranura).strip() or None
+        for ranura in crudas[:total_ranuras]
+    ]
+
+    limpias += [None] * (total_ranuras - len(limpias))
+
+    return limpias
+
+
+def _paginas_extra_normalizadas(valor, total_ranuras) -> list:
+    """
+    Título y texto de continuación de las páginas 2..N.
+
+    La longitud SIEMPRE es `total_ranuras // 2 - 1` (una entrada por
+    página de continuación). Todas nacen VACÍAS (2026-12-05): la app no
+    inventa rótulos; el usuario titula su página solo si quiere y el
+    texto es una continuación del reporte, no una nueva introducción.
+    """
+
+    crudas = valor if isinstance(valor, (list, tuple)) else []
     paginas = []
 
-    for indice, titulo_default in enumerate(titulos):
+    for indice in range(
+        max(0, total_ranuras // RANURAS_EJECUTIVO - 1)
+    ):
         cruda = crudas[indice] if indice < len(crudas) else None
 
         if not isinstance(cruda, dict):
             cruda = {}
 
         paginas.append({
-            "titulo": (
-                _texto(cruda.get("titulo")).strip()[:200] or titulo_default
-            ),
+            "titulo": _texto(cruda.get("titulo")).strip()[:200],
             "texto": _texto(cruda.get("texto"))[:4000],
         })
 
     return paginas
+
+
+def _pagina_actual_normalizada(valor, total_ranuras) -> int:
+    """Página visible (1..N) acotada al rango real del reporte."""
+
+    paginas = max(1, total_ranuras // RANURAS_EJECUTIVO)
+
+    try:
+        actual = int(valor)
+    except (TypeError, ValueError):
+        return 1
+
+    return max(1, min(actual, paginas))
 
 
 def _lecturas_normalizadas(valor) -> dict:
@@ -204,8 +234,9 @@ def normalizar_reporte(data, user_id) -> dict:
         "nombre_descarga": "",
         "periodo": "",
         "total_ranuras": RANURAS_EJECUTIVO,
-        "ranuras": [None] * RANURAS_TOPE,
-        "paginas_extra": _paginas_extra_normalizadas(None),
+        "ranuras": [None] * RANURAS_EJECUTIVO,
+        "paginas_extra": [],
+        "pagina_actual": 1,
         "lecturas": {},
         "items": [],
     }
@@ -232,6 +263,9 @@ def normalizar_reporte(data, user_id) -> dict:
     ]
 
     plantilla = _texto(data.get("plantilla")).strip()
+    total_ranuras = _total_ranuras_normalizado(
+        data.get("total_ranuras")
+    )
 
     return {
         "titulo": _texto(data.get("titulo")),
@@ -251,12 +285,15 @@ def normalizar_reporte(data, user_id) -> dict:
         "preparado_para": _texto(data.get("preparado_para")).strip(),
         "nombre_descarga": _texto(data.get("nombre_descarga")).strip(),
         "periodo": _texto(data.get("periodo")).strip()[:200],
-        "total_ranuras": _total_ranuras_normalizado(
-            data.get("total_ranuras")
+        "total_ranuras": total_ranuras,
+        "ranuras": _ranuras_normalizadas(
+            data.get("ranuras"), total_ranuras
         ),
-        "ranuras": _ranuras_normalizadas(data.get("ranuras")),
         "paginas_extra": _paginas_extra_normalizadas(
-            data.get("paginas_extra")
+            data.get("paginas_extra"), total_ranuras
+        ),
+        "pagina_actual": _pagina_actual_normalizada(
+            data.get("pagina_actual"), total_ranuras
         ),
         "lecturas": _lecturas_normalizadas(data.get("lecturas")),
         "items": items[:MAX_FIGURAS_REPORTE],
@@ -288,20 +325,61 @@ def ranuras_visibles(estado) -> list:
     return [id_grafica for id_grafica in visibles if id_grafica]
 
 
-def estilos_ranuras_extra(total_ranuras) -> list[dict]:
+def paginas_de(estado) -> int:
+    """Páginas del reporte (1..MAX_PAGINAS_REPORTE), derivadas del total."""
+
+    total = int(estado.get("total_ranuras") or RANURAS_EJECUTIVO)
+
+    return max(1, min(total // RANURAS_EJECUTIVO, MAX_PAGINAS_REPORTE))
+
+
+def pagina_es_ultima(estado) -> bool:
+    """True si la página visible es la última del reporte."""
+
+    return int(estado.get("pagina_actual") or 1) >= paginas_de(estado)
+
+
+def indice_pagina_cierre(estado) -> int:
     """
-    Estilos display de los DOS bloques extra de ranuras de la maqueta
-    (índices 0 = gráficas 3-4, índice 1 = gráficas 5-6): regla de
-    pares — cantidad 2 oculta ambos, 4 muestra el primero, 6 ambos.
-    La maqueta (render estático) y el callback (salida 12) comparten
-    ESTE helper: los dos caminos no pueden divergir.
+    Índice (base 0) de la página que aloja Conclusiones y Acción.
+
+    Es la última página CON CONTENIDO —alguna gráfica asignada en sus
+    ranuras o su texto de continuación no vacío— y coincide con el
+    PDF, que omite las continuaciones vacías. Si ninguna continuación
+    tiene contenido, cierra la página 1. Así una página recién añadida
+    nace TOTALMENTE en blanco y el cierre salta a ella en cuanto recibe
+    contenido (2026-12-07).
     """
 
-    # GRID, no block: cada continuación conserva sus dos ranuras lado a
-    # lado y el encabezado editable ocupa toda la fila (2026-12-01).
+    for indice in range(paginas_de(estado) - 1, 0, -1):
+
+        if indice - 1 >= len(estado["paginas_extra"]):
+            continue
+
+        inicio = indice * RANURAS_EJECUTIVO
+        ranuras = estado["ranuras"][inicio:inicio + RANURAS_EJECUTIVO]
+        meta = estado["paginas_extra"][indice - 1]
+
+        if any(ranuras) or str(meta.get("texto") or "").strip():
+            return indice
+
+    return 0
+
+
+def estilos_paginas(estado) -> list[dict]:
+    """
+    Estilos display de TODOS los bloques de página (2026-12-06): solo
+    la página visible va con `flex`; el resto con `none`.
+
+    La maqueta (render estático) y el callback de navegación comparten
+    ESTE helper para que los dos caminos no puedan divergir.
+    """
+
+    actual = int(estado.get("pagina_actual") or 1)
+
     return [
-        {"display": "grid" if total_ranuras >= 4 else "none"},
-        {"display": "grid" if total_ranuras >= 6 else "none"},
+        {"display": "flex" if indice + 1 == actual else "none"}
+        for indice in range(paginas_de(estado))
     ]
 
 
@@ -546,7 +624,7 @@ def miniatura_y_aviso(id_asignado, item):
         return _contenido_miniatura(item), None
 
     return (
-        html.Div("🖼️", className="reporte-slot-marcador"),
+        html.Div("Sin gráfica", className="reporte-slot-marcador"),
         html.Span(
             "Ranura vacía: selecciona una gráfica.",
             className="reporte-aviso-texto",
@@ -556,9 +634,9 @@ def miniatura_y_aviso(id_asignado, item):
 
 def construir_ranuras(estado, graficas=None) -> list:
     """
-    Tarjetas de las ranuras de la plantilla Ejecutivo: SIEMPRE
-    RANURAS_TOPE (6) — la maqueta las reparte en bloques (page 1 y dos
-    bloques extra) y muestra solo las primeras `total_ranuras`.
+    Tarjetas de las ranuras de la plantilla Ejecutivo: una por posición
+    del store (2 por página). La maqueta las reparte en bloques de
+    página y muestra solo la página actual.
 
     La miniatura y el aviso llevan IDS DE PATRÓN (report-slot-mini /
     report-slot-aviso): el callback de asignación los re-pinta EN
@@ -602,13 +680,22 @@ def construir_ranuras(estado, graficas=None) -> list:
                         className="reporte-slot-miniatura",
                         children=contenido_mini,
                     ),
-                    dcc.Dropdown(
-                        id={"type": "report-slot", "index": indice},
-                        options=opciones,
-                        value=id_asignado,
-                        placeholder="Gráfica de tu Bóveda…",
-                        clearable=True,
-                        className="reporte-slot-dropdown",
+                    html.Div(
+                        className="reporte-slot-selector",
+                        children=[
+                            dcc.Dropdown(
+                                id={"type": "report-slot", "index": indice},
+                                options=opciones,
+                                value=id_asignado,
+                                placeholder="Gráfica de tu Bóveda…",
+                                clearable=True,
+                                className="reporte-slot-dropdown",
+                            )
+                        ],
+                    ),
+                    html.Div(
+                        "Lectura clave",
+                        className="reporte-slot-campo-etiqueta",
                     ),
                     dcc.Textarea(
                         id={"type": "report-slot-lectura", "index": indice},
@@ -618,7 +705,8 @@ def construir_ranuras(estado, graficas=None) -> list:
                             estado.get("lecturas"),
                         ),
                         placeholder=(
-                            "Lectura clave para el jefe (editable)…"
+                            "¿Qué debe ver el lector en esta gráfica? "
+                            "(opcional)"
                         ),
                         rows=2,
                         className="reporte-slot-lectura",

@@ -1990,9 +1990,72 @@ button:active {
    ANALIZADOR · secciones nuevas
    ------------------------------------------------------------ */
 
-/* Intervalo de filas: misma carta visual que las demás secciones. */
+/* Intervalo de filas: misma carta visual que las demás secciones.
+   Desde 2026-12-08 nace PLEGADO (html.Details): el Summary es la
+   cabecera visible y los controles solo aparecen al desplegarlo. */
 .interval-section {
     margin-top: 28px;
+}
+
+.intervalo-detalle {
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--radio-gr);
+    background: white;
+    padding: 18px 24px;
+}
+
+.intervalo-detalle[open] {
+    padding-bottom: 22px;
+}
+
+.intervalo-resumen {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+/* Quita el triángulo de fábrica: usamos "▸" del Summary con CSS. */
+.intervalo-resumen::-webkit-details-marker {
+    display: none;
+}
+
+.intervalo-resumen::before {
+    content: "▸";
+    color: var(--texto-3);
+    font-size: 12px;
+    margin-right: 2px;
+    transition: transform 0.15s ease;
+}
+
+.intervalo-detalle[open] .intervalo-resumen::before {
+    transform: rotate(90deg);
+}
+
+.intervalo-resumen-titulo {
+    flex: 1;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--texto-1);
+}
+
+.intervalo-resumen-estado {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--marca);
+}
+
+.intervalo-resumen-estado:empty {
+    display: none;
+}
+
+.intervalo-detalle[open] .intervalo-resumen {
+    margin-bottom: 8px;
 }
 
 .intervalo-controls {
@@ -2452,22 +2515,180 @@ button:active {
     font-size: 14px;
 }
 
-.reporte-autocompletar {
+/* Barra de edición FUERA de la hoja (stepper + autocompletar). */
+.reporte-panel {
+    max-width: 860px;
+    margin: 0 auto 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.reporte-barra {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.reporte-barra-fila {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+}
+
+/* Acciones de la barra: Nueva página, Eliminar y Autocompletar en fila. */
+.reporte-barra-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.reporte-paginas {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.reporte-paginas-etiqueta {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--texto-3);
+}
+
+.reporte-stepper {
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    background: white;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+}
+
+.reporte-stepper-boton {
+    width: 34px;
+    height: 32px;
+
+    display: flex;
+    align-items: center;
     justify-content: center;
-    gap: 8px 14px;
-    margin: 0 auto 18px;
+
+    border: none;
+    background: white;
+    color: var(--texto-2);
+
+    font-family: inherit;
+    font-size: 16px;
+    line-height: 1;
+    font-weight: 600;
+    cursor: pointer;
+
+    transition: background 0.15s ease, color 0.15s ease;
 }
 
-.reporte-autocompletar .field-hint {
-    max-width: 430px;
+.reporte-stepper-boton:first-child {
+    border-right: 1px solid var(--borde-suave);
 }
 
+.reporte-stepper-boton:hover:not(:disabled) {
+    background: var(--fondo-hover);
+    color: var(--texto-1);
+}
+
+.reporte-stepper-boton:disabled {
+    background: var(--fondo-2);
+    color: var(--texto-4);
+    cursor: not-allowed;
+}
+
+.reporte-stepper-sumar {
+    border-left: 1px solid var(--borde-suave);
+    color: var(--marca);
+}
+
+.reporte-stepper-sumar:hover:not(:disabled) {
+    background: var(--marca-eco);
+    color: var(--marca-hover);
+}
+
+.reporte-stepper-contador {
+    min-width: 62px;
+    padding: 0 8px;
+    text-align: center;
+    white-space: nowrap;
+
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--texto-2);
+}
+
+.reporte-nota-paginas {
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--texto-3);
+}
+
+/* Botón secundario neutro: el único acento de la barra es "Nueva página". */
+.reporte-boton-neutro {
+    color: var(--texto-2);
+}
+
+.reporte-boton-neutro:hover {
+    color: var(--texto-1);
+    border-color: var(--texto-3);
+    background: var(--fondo-hover);
+}
+
+/* "Eliminar página": acción destructiva, en tono de aviso discreto. */
+.reporte-boton-eliminar {
+    color: var(--texto-2);
+}
+
+.reporte-boton-eliminar:hover:not(:disabled) {
+    color: #b42318;
+    border-color: #f1b4ae;
+    background: #fdf1f0;
+}
+
+.reporte-boton-neutro:disabled,
+.reporte-boton-eliminar:disabled {
+    color: var(--texto-4);
+    border-color: var(--borde-suave);
+    background: var(--fondo-2);
+    cursor: not-allowed;
+}
+
+.reporte-boton-neutro:disabled:hover,
+.reporte-boton-eliminar:disabled:hover {
+    color: var(--texto-4);
+    border-color: var(--borde-suave);
+    background: var(--fondo-2);
+}
+
+/* Contenedor de páginas: UNA página visible a la vez (nunca apiladas). */
+.reporte-paginas-contenedor {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    width: 100%;
+}
+
+/* Una página completa de la hoja. El callback alterna display flex/none. */
+.reporte-pagina-bloque {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: 100%;
+}
+
+/* La HOJA: la tarjeta que reproduce el documento impreso. */
 .reporte-maqueta {
-    max-width: 860px;
-    margin: 0 auto 18px;
+    width: 100%;
+    box-sizing: border-box;
     padding: 26px 34px 20px;
     background: var(--fondo-3);
     border: 1px solid var(--borde-suave);
@@ -2511,12 +2732,12 @@ button:active {
 .reporte-input-titulo {
     width: 100%;
     font-family: inherit;
-    font-size: 21px;
+    font-size: 24px;
     font-weight: 700;
     color: var(--texto-1);
     border: none;
     border-bottom: 1.5px solid var(--borde-suave);
-    padding: 4px 2px 8px;
+    padding: 4px 2px 9px;
     background: transparent;
     outline: none;
 }
@@ -2531,17 +2752,63 @@ button:active {
     gap: 8px;
 }
 
-.reporte-input-para,
-.reporte-input-periodo {
-    width: 100%;
+/* Metadatos del documento en una sola línea: etiqueta + input
+   subrayado. Se leen como parte del encabezado, no como formulario. */
+.reporte-meta {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+}
+
+.reporte-meta-campo {
+    display: flex;
+    align-items: baseline;
+    flex: 1 1 230px;
+    gap: 6px;
+    min-width: 0;
+}
+
+.reporte-meta-etiqueta {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--texto-3);
+    white-space: nowrap;
+}
+
+.reporte-meta-input {
+    flex: 1;
+    min-width: 0;
     box-sizing: border-box;
-    padding: 7px 10px;
-    border: 1px solid var(--borde-suave);
-    border-radius: var(--radio-ch);
-    background: white;
-    color: var(--texto-2);
+
+    border: none;
+    border-bottom: 1px solid var(--borde);
+    border-radius: 0;
+    background: transparent;
+
+    padding: 3px 2px 4px;
     font: inherit;
     font-size: 13px;
+    color: var(--texto-1);
+    outline: none;
+}
+
+.reporte-meta-input:focus {
+    border-bottom-color: var(--marca);
+}
+
+.reporte-meta-input::placeholder {
+    color: var(--texto-4);
+}
+
+.reporte-meta-separador {
+    color: var(--texto-4);
+}
+
+.reporte-contexto {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
 }
 
 .reporte-maqueta-origen,
@@ -2551,79 +2818,111 @@ button:active {
     color: var(--texto-3);
 }
 
-.reporte-caja {
-    position: relative;
-    background: var(--fondo-2);
-    border: 1px solid var(--borde-suave);
-    border-left: 3px solid var(--marca);
-    border-radius: var(--radio-md);
-    padding: 14px 16px 16px 20px;
+/* Secciones de texto de la hoja (Introducción / Conclusiones / Acción):
+   cabecera con listón corto + acciones alineadas, y campo blanco con
+   borde (se entiende que es editable). La pista va FUERA del campo. */
+.reporte-seccion {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
-.reporte-caja-etiqueta {
+.reporte-seccion-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+}
+
+.reporte-seccion-titulo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--gris-medio);
-    margin-bottom: 8px;
 }
 
-.reporte-textarea {
+.reporte-seccion-liston {
+    display: inline-block;
+    width: 16px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--marca);
+}
+
+/* La Acción recomendada es el CIERRE, no un hallazgo: listón gris. */
+.reporte-seccion-cierre .reporte-seccion-liston {
+    background: var(--gris-medio);
+}
+
+.reporte-seccion-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.reporte-seccion-campo {
     width: 100%;
-    border: none;
-    background: transparent;
-    outline: none;
+    box-sizing: border-box;
+    min-height: 74px;
+
+    border: 1px solid var(--borde-suave);
+    border-radius: 8px;
+    background: white;
+
+    padding: 11px 13px;
     resize: vertical;
+
     font-family: inherit;
     font-size: 14px;
-    line-height: 1.55;
-    color: var(--texto-2);
-    min-height: 60px;
+    line-height: 1.6;
+    color: var(--texto-1);
+
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.reporte-boton-auto {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    border: 1px solid var(--borde);
-    background: white;
-    color: var(--texto-2);
-    border-radius: var(--radio-ch);
-    padding: 4px 10px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: border-color 0.15s ease, color 0.15s ease;
-}
-
-.reporte-boton-auto:hover {
+.reporte-seccion-campo:focus {
     border-color: var(--marca);
-    color: var(--marca);
+    box-shadow: 0 0 0 3px var(--marca-eco);
 }
 
-/* Botón "✨ Redactar con IA" (prototipo 2026-11-10): esquina inferior
-   derecha de la caja de introducción, LEJOS del "↺ automático" (que
-   la comparte arriba). Mismo estilo discreto. No nace cuando no hay
-   llave (components/reportes.py). */
+.reporte-seccion-campo::placeholder {
+    color: var(--texto-4);
+}
+
+.reporte-seccion-pista {
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--texto-3);
+}
+
+.reporte-boton-auto,
 .reporte-boton-ia {
-    position: absolute;
-    bottom: 10px;
-    right: 12px;
     border: 1px solid var(--borde);
     background: white;
     color: var(--texto-2);
-    border-radius: var(--radio-ch);
-    padding: 4px 10px;
+    border-radius: 7px;
+    padding: 5px 10px;
+
+    font-family: inherit;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    transition: border-color 0.15s ease, color 0.15s ease;
+
+    transition: border-color 0.15s ease, color 0.15s ease,
+        background 0.15s ease;
 }
 
+.reporte-boton-auto:hover,
 .reporte-boton-ia:hover {
     border-color: var(--marca);
     color: var(--marca);
+    background: var(--marca-eco);
 }
 
 .reporte-ranuras {
@@ -2653,6 +2952,22 @@ button:active {
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--marca);
+}
+
+.reporte-pagina-campo-etiqueta {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--gris-medio);
+}
+
+.reporte-pagina-rotulo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
 }
 
 .reporte-pagina-titulo {
@@ -2698,35 +3013,11 @@ button:active {
     color: var(--texto-2);
 }
 
-/* Renglón "N páginas del reporte" con ➕ Añadir / ➖ Quitar (2026-12-01;
-   sustituye al dropdown 2/4/6 del panel ejecutivo). */
-.reporte-controles-ranuras {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 16px;
-}
-
-.reporte-controles-ranuras .export-button {
-    white-space: nowrap;
-}
-
-.reporte-controles-ranuras .control-label {
-    margin: 0;
-    white-space: nowrap;
-}
-
-.reporte-controles-ranuras .field-hint {
-    flex: 1;
-    min-width: 0;
-}
-
 .reporte-slot {
-    border: 1.5px dashed var(--borde);
+    border: 1px solid var(--borde-suave);
     border-radius: var(--radio-md);
     padding: 14px 16px;
-    background: var(--fondo-2);
+    background: white;
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
@@ -2743,42 +3034,68 @@ button:active {
     color: var(--gris-medio);
 }
 
+/* La miniatura ocupa todo el ancho de la tarjeta: antes quedaba
+   angosta a la izquierda y el dropdown saltaba de línea. */
 .reporte-slot-miniatura {
-    flex-shrink: 0;
-    width: 180px;
-    height: auto;
-    min-height: 130px;
+    flex-basis: 100%;
+    width: 100%;
+    min-height: 136px;
     border-radius: var(--radio-ch);
-    background: white;
+    background: var(--fondo-2);
     border: 1px solid var(--borde-suave);
     padding: 8px;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 6px;
     overflow: hidden;
 }
 
 .reporte-slot-marcador {
     width: 100%;
-    padding: 18px 6px;
-    text-align: center;
-    font-size: 22px;
-    background: var(--fondo-2);
-    border: 1px dashed var(--borde-suave);
+    min-height: 96px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--texto-4);
+    background: transparent;
+    border: 1px dashed var(--borde);
     border-radius: var(--radio-ch);
 }
 
+/* El className de dcc.Dropdown cae en el <button> interno: el ancho
+   se controla con este contenedor para que ocupe toda la tarjeta. */
+.reporte-slot-selector {
+    flex-basis: 100%;
+    width: 100%;
+    min-width: 0;
+}
+
+.reporte-slot-selector .dash-dropdown {
+    width: 100%;
+}
+
 .reporte-slot-dropdown {
-    flex-grow: 1;
     min-width: 0;
     font-size: 13px;
+}
+
+.reporte-slot-campo-etiqueta {
+    flex-basis: 100%;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--texto-3);
 }
 
 .reporte-slot-imagen {
     width: 100%;
     height: auto;
-    max-height: 140px;
+    max-height: 96px;
     object-fit: contain;
     border-radius: var(--radio-ch);
     background: white;
@@ -2852,6 +3169,30 @@ button:active {
 
     .reporte-maqueta-fecha {
         display: none;
+    }
+
+    /* La barra de edición apila el autocompletar debajo del stepper. */
+    .reporte-barra-fila {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .reporte-meta {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+    }
+
+    .reporte-meta-campo {
+        flex-basis: auto;
+    }
+
+    .reporte-meta-separador {
+        display: none;
+    }
+
+    .reporte-maqueta {
+        padding: 20px 18px 16px;
     }
 }
 
@@ -2953,5 +3294,608 @@ button:active {
 @media (max-width: 720px) {
     .filtros-controls .control-group {
         min-width: 100%;
+    }
+}
+
+/* ============================================================
+   PESTAÑAS DEL ANALIZADOR (2026-12-07)
+   ============================================================
+   Cuatro paneles por función (Análisis, Gráficas, Resumen por y
+   Calidad) SIEMPRE montados; solo alternan su `display` (mismo patrón
+   de las páginas del Reporte). La barra se queda pegada arriba al
+   hacer scroll para cambiar de pestaña sin volver al inicio. */
+
+.analyzer-tabs-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+
+    position: sticky;
+    top: 0;
+    z-index: 5;
+
+    margin-bottom: 24px;
+    padding: 10px 12px;
+
+    /* Opaca a propósito: al pasar el contenido por debajo no debe
+       transparentarse detrás de la barra. */
+    background: #ffffff;
+    border: 1px solid var(--borde-suave);
+    border-radius: 14px;
+    box-shadow: var(--sombra-1);
+}
+
+.analyzer-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.analyzer-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 9px 14px;
+
+    border: 1px solid transparent;
+    border-radius: var(--radio);
+
+    background: transparent;
+    color: var(--texto-3);
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition: background 0.15s ease, color 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.analyzer-tab:hover {
+    background: var(--fondo-hover);
+    color: var(--texto-1);
+}
+
+.analyzer-tab.active {
+    background: var(--marca-eco);
+    border-color: rgba(255, 15, 15, 0.25);
+    color: var(--primario);
+}
+
+.analyzer-tab-icon {
+    font-size: 15px;
+    line-height: 1;
+}
+
+.analyzer-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.analyzer-panel {
+    animation: analyzer-panel-in 0.18s ease;
+}
+
+@keyframes analyzer-panel-in {
+    from {
+        opacity: 0;
+        transform: translateY(3px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ============================================================
+   GRÁFICAS SUGERIDAS (pestaña "Gráficas")
+   ============================================================ */
+
+.analyzer-suggestions {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.analyzer-suggestions:empty {
+    display: none;
+}
+
+.suggestions-section {
+    margin-bottom: 32px;
+    padding: 24px 32px;
+
+    background: white;
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--radio-gr);
+
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.suggestions-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.suggestions-heading .section-title {
+    margin: 0;
+}
+
+.suggestions-heading p {
+    margin: 0;
+    color: var(--texto-3);
+    font-size: 13px;
+}
+
+.suggestions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+}
+
+.suggestion-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+
+    padding: 16px;
+
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-md);
+
+    background: white;
+    text-align: left;
+    font-family: inherit;
+
+    cursor: pointer;
+
+    transition: border-color 0.15s ease, box-shadow 0.15s ease,
+        transform 0.15s ease;
+}
+
+.suggestion-card:hover {
+    border-color: var(--primario);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    transform: translateY(-1px);
+}
+
+.suggestion-card.principal {
+    border-color: rgba(255, 15, 15, 0.35);
+    background: linear-gradient(180deg, #fff 0%, var(--marca-eco) 220%);
+}
+
+.suggestion-icon {
+    font-size: 22px;
+    line-height: 1;
+}
+
+.suggestion-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.suggestion-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--texto-1);
+}
+
+.suggestion-description {
+    font-size: 12px;
+    color: var(--texto-3);
+}
+
+.suggestion-action {
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--primario);
+}
+
+@media (max-width: 720px) {
+    /* La barra SIGUE fija también en ventana angosta (2026-12-08): la
+       regla anterior la volvía `static` y al hacer scroll desaparecía
+       (era la causa reportada). Aquí solo se reacomoda el contenido. */
+
+    .analyzer-tabs {
+        width: 100%;
+    }
+
+    .analyzer-tab {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+
+    .analyzer-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+}
+
+/* ============================================================
+   CALIDAD DE DATOS (pestaña "Calidad")
+   ============================================================ */
+
+.calidad-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.calidad-resumen-section {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+
+    padding: 26px 32px;
+
+    background: white;
+    border: 1px solid var(--borde-suave);
+    border-radius: 16px;
+}
+
+.calidad-semaforo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 124px;
+    padding: 18px 14px;
+
+    border-radius: 14px;
+    border: 1px solid transparent;
+}
+
+.calidad-puntaje {
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.calidad-puntaje-etiqueta {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+}
+
+.calidad-verde {
+    background: rgba(22, 163, 74, 0.1);
+    border-color: rgba(22, 163, 74, 0.25);
+    color: #15803d;
+}
+
+.calidad-amarillo {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.3);
+    color: #b45309;
+}
+
+.calidad-rojo {
+    background: var(--marca-eco);
+    border-color: rgba(255, 15, 15, 0.28);
+    color: var(--marca-hover);
+}
+
+.calidad-resumen-cuerpo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.calidad-resumen-cuerpo .section-title {
+    margin: 0;
+}
+
+.calidad-resumen-texto {
+    margin: 0;
+    color: var(--texto-2);
+}
+
+.calidad-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.calidad-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+
+    padding: 5px 11px;
+
+    background: var(--fondo-3);
+    border: 1px solid var(--borde-suave);
+    border-radius: 999px;
+
+    font-size: 12px;
+    color: var(--texto-3);
+}
+
+.calidad-chip-valor {
+    font-weight: 700;
+    color: var(--texto-1);
+}
+
+.calidad-bloque {
+    padding: 24px 32px;
+
+    background: white;
+    border: 1px solid var(--borde-suave);
+    border-radius: 16px;
+}
+
+.calidad-bloque-titulo {
+    margin: 0 0 4px;
+    font-size: 17px;
+    color: var(--texto-1);
+}
+
+.calidad-bloque-descripcion {
+    margin: 0 0 16px;
+    color: var(--texto-3);
+    font-size: 13px;
+}
+
+.calidad-columnas {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.calidad-fila {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.calidad-columna-texto {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    flex: 0 0 220px;
+    min-width: 0;
+}
+
+.calidad-columna-nombre {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--texto-1);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.calidad-columna-detalle {
+    font-size: 11px;
+    color: var(--texto-3);
+}
+
+.calidad-barra {
+    flex: 1;
+    height: 10px;
+
+    background: var(--fondo-2);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.calidad-barra-relleno {
+    height: 100%;
+    border-radius: 999px;
+}
+
+.calidad-barra-ok {
+    background: #16a34a;
+}
+
+.calidad-barra-media {
+    background: #f59e0b;
+}
+
+.calidad-barra-baja {
+    background: var(--marca);
+}
+
+.calidad-hallazgos {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.calidad-hallazgo {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+
+    padding: 14px 16px;
+
+    border: 1px solid var(--borde-suave);
+    border-left-width: 4px;
+    border-radius: 10px;
+
+    background: var(--fondo-3);
+}
+
+.calidad-hallazgo.calidad-sev-alta {
+    border-left-color: var(--marca);
+}
+
+.calidad-hallazgo.calidad-sev-media {
+    border-left-color: #f59e0b;
+}
+
+.calidad-hallazgo.calidad-sev-baja {
+    border-left-color: #3b82f6;
+}
+
+.calidad-hallazgo-icono {
+    font-size: 16px;
+    line-height: 1.4;
+}
+
+.calidad-hallazgo-cuerpo {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.calidad-hallazgo-cabecera {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.calidad-hallazgo-titulo {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--texto-1);
+}
+
+.calidad-hallazgo-chip {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.calidad-hallazgo-chip.calidad-sev-alta {
+    background: var(--marca-eco);
+    color: var(--marca-hover);
+}
+
+.calidad-hallazgo-chip.calidad-sev-media {
+    background: rgba(245, 158, 11, 0.16);
+    color: #b45309;
+}
+
+.calidad-hallazgo-chip.calidad-sev-baja {
+    background: rgba(59, 130, 246, 0.14);
+    color: #1d4ed8;
+}
+
+.calidad-hallazgo-detalle {
+    margin: 0;
+    font-size: 13px;
+    color: var(--texto-2);
+}
+
+/* ============================================================
+   RESUMEN POR (pestaña "Resumen por")
+   ============================================================ */
+
+.resumen-section {
+    padding: 32px;
+
+    background: white;
+    border: 1px solid var(--borde-suave);
+    border-radius: 16px;
+}
+
+.resumen-controls {
+    grid-template-columns: 1fr 1fr 0.8fr auto;
+}
+
+.resumen-tabla-wrap {
+    margin-top: 22px;
+}
+
+.resumen-tabla {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.resumen-tabla th,
+.resumen-tabla td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--borde-suave);
+    text-align: left;
+}
+
+.resumen-tabla th {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--texto-3);
+    font-weight: 700;
+}
+
+.resumen-tabla tbody tr:hover {
+    background: var(--fondo-2);
+}
+
+.resumen-th-num,
+.resumen-td-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.resumen-tabla td.resumen-td-num {
+    font-weight: 600;
+    color: var(--texto-1);
+}
+
+.resumen-nota {
+    margin-top: 10px;
+}
+
+.resumen-guardar-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-top: 18px;
+}
+
+@media (max-width: 900px) {
+    .resumen-controls {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 720px) {
+    .resumen-controls {
+        grid-template-columns: 1fr;
+    }
+
+    .calidad-resumen-section {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 22px;
+    }
+
+    .calidad-fila {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+    }
+
+    .calidad-columna-texto {
+        flex-basis: auto;
     }
 }

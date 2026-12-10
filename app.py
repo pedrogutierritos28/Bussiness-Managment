@@ -52,12 +52,16 @@ from callbacks import (  # noqa: F401
     admin,
     auth,
     boveda,
+    calidad,
     chart,
     chart_controls,
     navigation,
     rango,
     report,
+    resumen,
     shared,
+    sugerencias,
+    tabs,
     upload,
 )
 from callbacks.admin import (  # noqa: F401

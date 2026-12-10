@@ -397,6 +397,70 @@ def test_dispersion_con_un_solo_par_no_afirma_correlacion():
 
 
 # ================================================================
+# TIPOS NUEVOS (2026-12-08): anillo, embudo, cascada, combinada y
+# burbujas. Los textos de histograma/caja siguen arriba solo por
+# compatibilidad con payloads viejos de la Bóveda.
+# ================================================================
+
+def test_anillo_usa_el_texto_del_pastel(categorica):
+    anillo = resumen_grafica(categorica, tipo="donut", columna="Region")
+    pastel = resumen_grafica(categorica, tipo="pie", columna="Region")
+
+    assert anillo == pastel
+
+
+def test_embudo_reporta_etapa_mas_y_menos_frecuente(categorica):
+    frase = resumen_grafica(categorica, tipo="funnel", columna="Region")
+
+    assert "más frecuente" in frase
+    assert "menos frecuente" in frase
+    assert '"Norte"' in frase
+
+
+def test_cascada_reporta_el_total_y_el_aporte_del_lider(categorica):
+    frase = resumen_grafica(categorica, tipo="waterfall", columna="Region")
+
+    assert "suma 6 registros" in frase
+    assert "50" in frase
+
+
+def test_combinada_compara_las_dos_series(categorica):
+    frase = resumen_grafica(
+        categorica, tipo="combo", columna="Ventas", secundaria="Ventas"
+    )
+
+    assert "barras" in frase
+    assert "línea" in frase
+    assert "de 100 a 600" in frase
+
+
+def test_burbujas_usan_el_resumen_de_dispersion():
+    dataframe = pd.DataFrame(
+        {"X": [1, 2, 3, 4], "Y": [10, 20, 30, 40]}
+    )
+
+    frase = resumen_grafica(
+        dataframe, tipo="bubbles", columna="X", secundaria="Y"
+    )
+
+    assert "pares con dato" in frase
+
+
+def test_descripcion_de_la_combinada_nombra_las_dos_columnas():
+    assert (
+        descripcion_figura("combo", "Ventas", secundaria="Margen")
+        == 'Barras + línea — "Ventas" y "Margen"'
+    )
+
+
+def test_descripcion_de_burbujas_usa_vs():
+    assert (
+        descripcion_figura("bubbles", "Ventas", secundaria="Margen")
+        == 'Burbujas — "Ventas" vs "Margen"'
+    )
+
+
+# ================================================================
 # ENCABEZADO Y COMPOSICIÓN
 # ================================================================
 

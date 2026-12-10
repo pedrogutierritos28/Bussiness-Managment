@@ -33,15 +33,32 @@ from services.normalization import to_numeric
 
 # Tipos de gráfica que este módulo sabe describir. Debe coincidir con
 # ChartGenerator.CHART_TYPES; hay un test que lo verifica.
-TIPOS_SOPORTADOS = ("bar", "line", "pie", "histogram", "box", "scatter")
+# 2026-12-08: fuera histograma y caja, dentro anillo, combinada,
+# embudo, cascada y burbujas. Los textos de histograma/caja se
+# conservan más abajo solo para payloads VIEJOS guardados en la Bóveda
+# (un reporte antiguo debe seguir abriendo).
+TIPOS_SOPORTADOS = (
+    "bar",
+    "line",
+    "pie",
+    "donut",
+    "combo",
+    "funnel",
+    "waterfall",
+    "scatter",
+    "bubbles",
+)
 
 NOMBRES_TIPO = {
     "bar": "Barras",
     "line": "Línea",
     "pie": "Pastel",
-    "histogram": "Histograma",
-    "box": "Caja y bigotes",
+    "donut": "Anillo",
+    "combo": "Barras + línea",
+    "funnel": "Embudo",
+    "waterfall": "Cascada",
     "scatter": "Dispersión",
+    "bubbles": "Burbujas",
 }
 
 NOMBRES_PERIODO = {
@@ -198,8 +215,11 @@ def descripcion_figura(
 
     descripcion = f'{nombre} — "{columna}"'
 
-    if tipo == "scatter" and secundaria:
+    if tipo in ("scatter", "bubbles") and secundaria:
         descripcion += f' vs "{secundaria}"'
+
+    if tipo == "combo" and secundaria:
+        descripcion += f' y "{secundaria}"'
 
     if tipo == "line" and periodo:
         descripcion += f" ({NOMBRES_PERIODO.get(periodo, periodo)})"
@@ -523,6 +543,77 @@ def _resumen_dispersion(
     )
 
 
+def _resumen_embudo(serie: pd.Series, columna: str) -> str:
+    """Embudo: etapas por frecuencia, de la mayor a la menor."""
+
+    conteos = _conteos(serie)
+
+    if conteos.empty:
+        return SIN_DATOS.format(columna=_cita(columna))
+
+    total = int(conteos.sum())
+    primera, ultima = conteos.index[0], conteos.index[-1]
+    valor_primera, valor_ultima = int(conteos.iloc[0]), int(conteos.iloc[-1])
+
+    cierre = (
+        f"La etapa más frecuente es {_cita(primera)}, con "
+        f"{_plural(valor_primera, 'registro', 'registros')}, y la menos "
+        f"frecuente es {_cita(ultima)}, con "
+        f"{_plural(valor_ultima, 'registro', 'registros')}."
+    )
+
+    if valor_primera > 0:
+        cierre += (
+            f" La última representa {_porcentaje(valor_ultima, valor_primera)} "
+            f"de la primera sobre {_plural(total, 'registro', 'registros')}."
+        )
+
+    return _resumen_categorias(serie, columna) + " " + cierre
+
+
+def _resumen_cascada(serie: pd.Series, columna: str) -> str:
+    """Cascada: aporte de cada categoría al total de registros."""
+
+    conteos = _conteos(serie)
+
+    if conteos.empty:
+        return SIN_DATOS.format(columna=_cita(columna))
+
+    total = int(conteos.sum())
+    lider = conteos.index[0]
+    valor_lider = int(conteos.iloc[0])
+
+    return (
+        _resumen_categorias(serie, columna)
+        + f" La cascada suma {_plural(total, 'registro', 'registros')} y "
+        f"{_cita(lider)} aporta {_porcentaje(valor_lider, total)}."
+    )
+
+
+def _resumen_combinada(
+    dataframe: pd.DataFrame, columna: str, secundaria: str | None
+) -> str:
+    """Barras + línea: dos series numéricas comparadas."""
+
+    if not secundaria:
+        return SIN_DATOS.format(columna=_cita(columna))
+
+    barras = _serie_numerica(dataframe, columna)
+    linea = _serie_numerica(dataframe, secundaria)
+
+    if barras.empty or linea.empty:
+        return SIN_DATOS.format(columna=_cita(columna))
+
+    return (
+        f"La gráfica combina {_cita(columna)} en barras (de "
+        f"{_numero(barras.min())} a {_numero(barras.max())}) y "
+        f"{_cita(secundaria)} en línea (de {_numero(linea.min())} a "
+        f"{_numero(linea.max())}), sobre "
+        f"{_plural(len(dataframe), 'registro', 'registros')}. "
+        "Cada serie conserva su propia escala."
+    )
+
+
 # ============================================================
 # API PÚBLICA
 # ============================================================
@@ -571,6 +662,23 @@ def resumen_grafica(
             + _resumen_concentracion(serie, columna)
         )
 
+    if tipo == "donut":
+        # Mismo mensaje que el pastel: un anillo es un pastel con hueco.
+        return (
+            _resumen_categorias(serie, columna)
+            + " "
+            + _resumen_concentracion(serie, columna)
+        )
+
+    if tipo == "funnel":
+        return _resumen_embudo(serie, columna)
+
+    if tipo == "waterfall":
+        return _resumen_cascada(serie, columna)
+
+    if tipo == "combo":
+        return _resumen_combinada(dataframe, columna, secundaria)
+
     if tipo == "line":
         if _es_fecha(serie):
             return _resumen_serie_temporal(serie, columna, periodo)
@@ -587,6 +695,14 @@ def resumen_grafica(
             f"y máximo {_numero(numerica.max())}."
         )
 
+    if tipo == "scatter":
+        return _resumen_dispersion(dataframe, columna, secundaria)
+
+    if tipo == "bubbles":
+        return _resumen_dispersion(dataframe, columna, secundaria)
+
+    # Tipos retirados (histograma y caja): solo para payloads viejos de
+    # la Bóveda. La UI ya no los ofrece.
     if tipo == "histogram":
         return _resumen_histograma(
             _serie_numerica(dataframe, columna), columna, nbins
@@ -594,9 +710,6 @@ def resumen_grafica(
 
     if tipo == "box":
         return _resumen_caja(_serie_numerica(dataframe, columna), columna)
-
-    if tipo == "scatter":
-        return _resumen_dispersion(dataframe, columna, secundaria)
 
     return SIN_DATOS.format(columna=_cita(columna))
 

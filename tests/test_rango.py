@@ -14,9 +14,25 @@ Nada de red ni kaleido: se invoca la lógica pura directamente.
 import io
 
 import pandas as pd
+import pytest
 from dash import no_update
+from flask import session
 
-from callbacks.rango import aplicar_rango
+import app as appmod
+from callbacks.rango import (
+    actualizar_encabezado_intervalo,
+    aplicar_rango,
+)
+
+
+@pytest.fixture()
+def sesion_autenticada():
+    ctx = appmod.app.server.test_request_context()
+    ctx.push()
+    session["authenticated"] = True
+    session["user_id"] = "u-rango"
+    yield session
+    ctx.pop()
 
 EXCELS_DATA = 6
 ANALYSIS = 7
@@ -165,3 +181,24 @@ def test_rango_con_un_solo_extremo_tiene_aviso():
 
     assert "AMBOS campos" in str(resultado[FILE_STATUS])
     assert resultado[EXCELS_DATA] is no_update
+
+
+def test_rotulo_del_encabezado_intervalo_se_refresca(sesion_autenticada):
+    """
+    El rótulo de `html.Details` no está en el contrato de 26 Outputs:
+    lo actualiza un callback espejo sobre rango-filas-store.
+    """
+
+    abierto, rotulo = actualizar_encabezado_intervalo(
+        {"desde": 2, "hasta": 5, "filas": 120}
+    )
+
+    assert abierto is True
+    assert rotulo == "Filas 2–5 de 120"
+
+    abierto, rotulo = actualizar_encabezado_intervalo(
+        {"desde": None, "hasta": None, "filas": 120}
+    )
+
+    assert abierto is False
+    assert rotulo == ""

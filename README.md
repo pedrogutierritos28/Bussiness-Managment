@@ -14,7 +14,8 @@ calidad, generación de gráficas interactivas y exportación de resultados.
   fechas, categóricas, texto, booleanas), estadísticas descriptivas y
   detección de identificadores/folios (numéricos y alfanuméricos).
 - 📈 **Gráficas interactivas** (Plotly): barras, líneas temporales con
-  periodo configurable, dispersión, histogramas, pie y boxplot.
+  periodo configurable, pastel, anillo, barras + línea, embudo, cascada,
+  dispersión y burbujas.
 - 📄 **Reporte PDF**: el usuario agrega hasta 8 gráficas (con su
   comentario ya calculado) y el sistema genera un PDF con portada,
   resumen en texto y las imágenes en orden. El resumen se arma por

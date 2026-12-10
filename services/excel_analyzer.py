@@ -421,12 +421,30 @@ class ExcelAnalyzer:
 
             columns.append(column_info)
 
-        return {
+        result = {
             "rows": len(dataframe),
             "columns": len(dataframe.columns),
             "column_info": columns,
             "quality_summary": self._generate_quality_summary(dataframe),
         }
+
+        # ========================================================
+        # INFORME DE CALIDAD (pestaña "Calidad", 2026-12-07)
+        # ========================================================
+        # Se calcula UNA sola vez, aquí, porque es el único punto que
+        # tiene el DataFrame completo. Viaja dentro del análisis, así
+        # que también está disponible al reabrir un archivo desde la
+        # Bóveda o Compartidos. Un fallo del chequeo NUNCA tumba el
+        # análisis: la pestaña degrada con lo que sí se pudo calcular.
+
+        try:
+            from services.calidad_datos import evaluar as _evaluar_calidad
+
+            result["calidad"] = _evaluar_calidad(dataframe, result)
+        except Exception:
+            pass
+
+        return result
 
     def _generate_quality_summary(self, dataframe: pd.DataFrame) -> dict:
         """

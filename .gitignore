@@ -9,3 +9,9 @@ __pycache__/
 # Secretos locales
 .env
 
+# Libro real del cliente y archivos simulados de prueba: no se
+# versionan (pesan y son datos, no código). El nombre del libro real
+# puede traer el acento descompuesto, así que se ignora por extensión.
+*.xlsm
+samples/
+
