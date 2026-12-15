@@ -913,10 +913,15 @@ Regla de capas: la lógica de negocio va en `services/`; los callbacks en
       - El botón de intro/conclusiones vive en la caja de introducción
         de la maqueta (`report-auto-ia`); el de cada continuación vive
         en la cabecera de SU página
-        (`{"type":"report-page-ia","index"}`). Los dos SOLO nacen si
-        `llm.disponible()` (llave `LLM_NVIDIA_API_KEY` en .env);
-        sin llave la vista es idéntica a siempre y los textos por
-        REGLAS siguen siendo la vía principal ("↺ automático").
+        (`{"type":"report-page-ia","index"}`). Ambos dependen de
+        `llm.disponible()` (llave `LLM_NVIDIA_API_KEY` en .env) para
+        VERSE, pero NO para existir: `report-auto-ia` se monta SIEMPRE
+        y sin llave queda con `display: none` (2026-12-15; es un Input
+        FIJO de `gestionar_reporte` y su ausencia mataba la vista
+        completa — ver "Trampas conocidas"). El botón por página sí es
+        de patrón y puede faltar sin romper nada. Sin llave la vista es
+        idéntica a siempre y los textos por REGLAS siguen siendo la vía
+        principal ("↺ automático").
       - `services/llm.py` capa aislada: disponible()
         (bool de la llave), paquete_de_ranuras() y
         paquete_de_pagina() (SOLO hechos ya calculados: título del
@@ -1509,6 +1514,22 @@ Regla de capas: la lógica de negocio va en `services/`; los callbacks en
 
 ## Trampas conocidas
 
+- **Un solo Input fijo ausente mata el callback COMPLETO (2026-12-15).**
+  Dash solo ignora en silencio un callback cuando faltan TODOS sus ids
+  fijos; si faltan algunos y otros están en pantalla, el renderer lanza
+  `ReferenceError` (`fillVals` -> `refErr`) y NO ejecuta el cuerpo. Así
+  se cayó la vista Reportes en la WEB: `report-auto-ia` nacía solo con
+  `LLM_NVIDIA_API_KEY` (Render no la tiene) y `gestionar_reporte` (24
+  salidas) dejó de responder en TODAS sus acciones —asignar ranura,
+  "↺ automático", "⚡ Autocompletar" y "Vaciar"— mientras
+  `gestionar_paginas_reporte` seguía viva; la descarga sí respondía,
+  pero con el `report-store` vacío ("Asigna al menos una gráfica…").
+  Regla: si un callback usa un id FIJO, ese componente se monta
+  SIEMPRE (oculto con `display: none` si depende de entorno o rol).
+  Los ids de patrón no tienen el problema (toleran cero
+  coincidencias). Lo blinda `tests/test_callback_layouts.py`, que arma
+  cada vista con y sin llave y verifica que "algunos presentes" nunca
+  ocurra sin "todos presentes".
 - **Hot-reload en dev (Dash DEBUG) reinicia los stores**: cada recarga
   del servidor remonta el layout y los `dcc.Store` de memory vuelven
   a nacer vacíos — el analizador, el reporte y el intervalo de filas
@@ -1520,7 +1541,11 @@ Regla de capas: la lógica de negocio va en `services/`; los callbacks en
   usuario reporta pérdida de estado en dev, primero descartar que
   hubiera hot-reload en medio. En producción/exe no aplica.
 - Estado de referencia de la suite al actualizar este archivo:
-  **687 passed, 34 warnings** (actualizado el 2026-12-08: catálogo de
+  **693 passed, 34 warnings** (actualizado el 2026-12-15: +6 de
+  `tests/test_callback_layouts.py` — consistencia layout↔callbacks en
+  cada vista con y sin llave del LLM, y el botón de IA siempre
+  montado; el informe técnico conserva **687** como foto del
+  2026-12-08). Antes 687 con el catálogo de
   gráficas de empresa —anillo, combinada, embudo, cascada y burbujas;
   fuera histograma y caja—, intervalo de filas en 2,000 + plegable y
   barra de pestañas fija a cualquier ancho; antes 672 con el analizador

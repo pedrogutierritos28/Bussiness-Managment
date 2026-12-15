@@ -1808,17 +1808,22 @@ def test_extraer_bloques_tolerante():
     assert conclusiones == "Las conclusiones redactadas."
 
 
-def test_boton_ia_sin_llave_no_nace(monkeypatch):
+def test_boton_ia_sin_llave_nace_oculto(monkeypatch):
     """
-    Sin llave configurada la feature queda APAGADA: sin botón y la
-    vista idéntica a siempre (el "↺ automático" sigue).
+    Sin llave configurada la feature queda APAGADA a la vista: el
+    botón SE MONTA igual (oculto con display: none) porque es un
+    Input FIJO de `gestionar_reporte`; si no existiera, Dash
+    cancelaría TODA la vista Reportes (bug del 15-dic-2026 en la web).
     """
 
     monkeypatch.setattr(config, "LLM_NVIDIA_API_KEY", "")
 
     panel = reportes_layout(report_data=reporte(), user_id="u-1")
 
-    assert _buscar_por_id(panel, "report-auto-ia") is None
+    boton = _buscar_por_id(panel, "report-auto-ia")
+
+    assert boton is not None
+    assert (boton.style or {}).get("display") == "none"
     assert _buscar_por_id(panel, "report-auto-intro") is not None
 
 
@@ -1828,7 +1833,10 @@ def test_boton_ia_aparece_con_llave(monkeypatch):
 
     panel = reportes_layout(report_data=reporte(), user_id="u-1")
 
-    assert _buscar_por_id(panel, "report-auto-ia") is not None
+    boton = _buscar_por_id(panel, "report-auto-ia")
+
+    assert boton is not None
+    assert (boton.style or {}).get("display") != "none"
 
 
 def test_ia_redacta_intro_y_conclusiones(monkeypatch):

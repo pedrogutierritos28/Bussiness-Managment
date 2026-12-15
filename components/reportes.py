@@ -412,18 +412,30 @@ def _acciones_intro() -> list:
         ),
     ]
 
-    # El botón de IA (prototipo 2026-11-10) SOLO nace si la llave LLM
-    # está configurada: sin ella la vista es idéntica a siempre.
+    # El botón de IA (prototipo 2026-11-10) se monta SIEMPRE y solo se
+    # oculta sin llave (display: none). NUNCA dejar de montarlo: es un
+    # Input FIJO de `gestionar_reporte` y, si falta UNO solo de sus
+    # Inputs fijos mientras el resto sigue en pantalla, Dash lanza
+    # ReferenceError y NO ejecuta el callback completo. Así se cayó la
+    # vista Reportes en la web (15-dic-2026: Render sin
+    # LLM_NVIDIA_API_KEY): asignar, autocompletar, "↺ automático" y
+    # "Vaciar" dejaron de responder aunque la paginación seguía viva.
+    # Lo blinda tests/test_callback_layouts.py.
     if llm.disponible():
-        acciones.append(
-            html.Button(
-                "✨ Redactar con IA",
-                id="report-auto-ia",
-                className="reporte-boton-ia",
-                title="Redacta introducción y conclusiones con voz de director",
-                n_clicks=0,
-            )
+        estilo_ia = None
+    else:
+        estilo_ia = {"display": "none"}
+
+    acciones.append(
+        html.Button(
+            "✨ Redactar con IA",
+            id="report-auto-ia",
+            className="reporte-boton-ia",
+            title="Redacta introducción y conclusiones con voz de director",
+            n_clicks=0,
+            style=estilo_ia,
         )
+    )
 
     return acciones
 
